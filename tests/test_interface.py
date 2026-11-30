@@ -466,6 +466,8 @@ def test_modify_pair_registration_disables_other_tabs_and_restores_them(
     # the view set aside comes back as it was, not drawn again; only a stored pair is recoloured
     bare_interface.update_registered.assert_not_called()
     assert bare_interface._recolor_pair_shapes.called is store
+    # stored or not, the table goes back from the pair's live metrics to every pair's
+    bare_interface.populate_metrics_table.assert_called_with(bare_interface.reg.metrics)
     if store:
         # the modified pair's quality set to 1, saved with the rest and shown by its metrics
         assert bare_interface.reg.save_pair_results.call_args.kwargs['qualities'][bare_interface.pair_indices] == 1

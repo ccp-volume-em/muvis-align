@@ -1914,7 +1914,8 @@ class Interface:
             if self._restore_view():
                 if reply == QMessageBox.Yes:
                     self._recolor_pair_shapes(self.pair_indices)
-                    self.populate_metrics_table(self.reg.metrics)
+                # the table showed the modified pair's live metrics: back to every pair's, stored or not
+                self.populate_metrics_table(self.reg.metrics)
             else:
                 self.view_mode = ViewMode.OVERVIEW
                 self.update_registered(view_transform_key=self.reg.source_transform_key)
