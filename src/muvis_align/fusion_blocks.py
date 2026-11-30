@@ -66,6 +66,20 @@ def view_bounds(views, output_stack_properties, interpolation_order=1):
     return np.stack([vertices.min(axis=1) - padding, vertices.max(axis=1) + padding], axis=-1)
 
 
+def off_grid_sections(bounds, output_stack_properties, sdims, tolerance=1e-6):
+    """Indices of single-plane sources (sections) whose z is on no output plane: fusion leaves them out entirely.
+    `tolerance` is multiview_stitcher's grid alignment one, physical as a section's z spacing is a placeholder 1."""
+    if 'z' not in sdims:
+        return []
+    low, high = bounds[:, sdims.index('z'), 0], bounds[:, sdims.index('z'), 1]
+    origin = output_stack_properties['origin']['z']
+    spacing = output_stack_properties['spacing']['z']
+    planes = np.round((low - origin) / spacing)
+    on_plane = ((np.abs(low - (origin + planes * spacing)) <= tolerance)
+                & (planes >= 0) & (planes < output_stack_properties['shape']['z']))
+    return np.flatnonzero((low == high) & ~on_plane).tolist()
+
+
 def _block_overlaps(bounds, origin, spacing, chunk, nblocks):
     """Per block along one dim and source, whether the source's bounds meet the block (widened by half a pixel)."""
     low = origin + (np.arange(nblocks) * chunk - 0.5) * spacing

@@ -39,7 +39,8 @@ from muvis_align.image.ome_zarr_helper import save_ome_multiscale_levels, save_o
 from muvis_align.image.ome_tiff_helper import save_tiff
 from muvis_align.image.source_helper import create_image_source, get_missing_metadata_summary
 from muvis_align.image.util import *
-from muvis_align.fusion_blocks import export_levels, fuse_levels_to_ome_zarr, level_blocks, written_voxels
+from muvis_align.fusion_blocks import (export_levels, fuse_levels_to_ome_zarr, level_blocks, off_grid_sections,
+                                      source_bounds, written_voxels)
 from muvis_align.metrics import (calc_pair_metrics, calc_global_metrics, create_metric_methods, quality_to_scalar,
                                  remap_pair_metrics)
 from muvis_align.robust_resolution import ROBUST_LINEAR, default_robust_rounds, find_reference_view
@@ -2036,6 +2037,20 @@ class MVSRegistration:
         num_z_positions = len({position.get('z') for position in positions if 'z' in position})
         return z_scale, num_z_positions, num_z_positions > 1 or self.is_stack
 
+    def _warn_off_grid_sections(self, msims, transform_key, output_stack_properties, source_indices=None):
+        sims = [msi_utils.get_sim_from_msim(msim, scale='scale0') for msim in msims]
+        sdims = list(si_utils.get_spatial_dims_from_sim(sims[0]))
+        off_grid = off_grid_sections(source_bounds(sims, transform_key, output_stack_properties),
+                                     output_stack_properties, sdims)
+        if off_grid:
+            indices = list(source_indices) if source_indices is not None else list(range(len(msims)))
+            labels = [self.file_labels[indices[index]] for index in off_grid]
+            origin, spacing = output_stack_properties['origin']['z'], output_stack_properties['spacing']['z']
+            logging.warning(f'{len(off_grid)} source(s) not on an output z plane ({origin:g} + n x {spacing:g}),'
+                            f' so left out of the fusion: {", ".join(labels[:10])}{" ..." if len(labels) > 10 else ""}.'
+                            f' Their z positions should be whole multiples of the z scale apart')
+        return off_grid
+
     @staticmethod
     def _output_spacing_method(output_spacing, exports):
         """(native, the spacing method for calc_output_properties): 'native' only for an export of fused sources."""
@@ -2206,6 +2221,8 @@ class MVSRegistration:
 
         if self.verbose:
             logging.info(f'Output stack: {numpy_to_native(output_stack_properties)}')
+        if promote_z:
+            self._warn_off_grid_sections(msims, transform_key, output_stack_properties, source_indices)
         data_size = np.prod(list(output_stack_properties['shape'].values())) * sim0.dtype.itemsize
         # the bounding box, not what is written: see estimate_fusion_size()
         logging.info(f'Fusion output bounding box at full resolution: {print_hbytes(data_size)}')

@@ -84,6 +84,21 @@ def test_a_block_is_fused_from_only_the_planes_that_reach_it(z_step):
     assert by_two_planes == {(0, 1, 2): [(0, 0, 0)], (3,): [(1, 0, 0)]}
 
 
+def test_sections_off_the_output_z_planes_are_found():
+    from muvis_align.fusion_blocks import off_grid_sections, source_bounds
+
+    # on a plane, a float step off one, between two, past the last, and before the first
+    z_positions = [0.1, 0.30000000000000004, 0.15, 0.5, -0.1, 0.2 + 1e-5]
+    sims = [make_sim(np.ones((1, 8, 8), dtype=np.uint16), 'zyx', translation={'z': z, 'y': 0.0, 'x': 0.0},
+                     transform_key='source') for z in z_positions]
+    properties = {'origin': {'z': 0.0, 'y': 0.0, 'x': 0.0}, 'spacing': {'z': 0.1, 'y': 1.0, 'x': 1.0},
+                  'shape': {'z': 5, 'y': 8, 'x': 8}}
+
+    off_grid = off_grid_sections(source_bounds(sims, 'source', properties), properties, ['z', 'y', 'x'])
+
+    assert off_grid == [2, 3, 4, 5]
+
+
 def flat_msim(value, size, spacing, origin):
     return make_msim(np.full((size, size), value, dtype=np.uint8), scale={'y': spacing, 'x': spacing},
                      translation={'y': origin, 'x': origin}, transform_key='source')
