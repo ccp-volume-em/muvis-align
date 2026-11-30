@@ -7,6 +7,7 @@ from magicgui.widgets import Container, create_widget
 import os.path
 
 from muvis_align.ui.ParamWidget import ParamWidget
+from muvis_align.ui._utils import FitHeightToRows
 from muvis_align.ui.bilayers_util import bilayers_to_magicgui_field
 from muvis_align.util import (path_param_to_list, path_param_to_text, relativize_to_project_dir,
                               resolve_to_project_dir, to_posix_path)
@@ -167,6 +168,9 @@ def create_section_container(section_id, section_template, interface,
                     and hasattr(widget, '_show_file_dialog'):
                 widget._show_file_dialog = _project_relative_file_dialog(
                     widget, widget._show_file_dialog, getattr(interface, 'get_project_dir', lambda: None))
+            if widget_type == 'Table':
+                # editable, a row per channel: as tall as its rows, leaving room for the read-only tables
+                FitHeightToRows(widget.native)
             if is_path_list:
                 widget.native.base_dir = getattr(interface, 'get_project_dir', lambda: None)
             # explicitly setting value=None triggers type deduction, and results in an error

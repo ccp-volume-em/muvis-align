@@ -6,6 +6,7 @@ from qtpy.QtCore import Qt, Signal
 from qtpy.QtWidgets import (QAbstractItemView, QFileDialog, QHBoxLayout, QListWidget, QListWidgetItem,
                             QPushButton, QVBoxLayout, QWidget)
 
+from muvis_align.ui._utils import FitHeightToRows
 from muvis_align.util import (path_param_to_list, pattern_base_dir, relativize_to_project_dir,
                               resolve_to_project_dir)
 
@@ -23,6 +24,7 @@ class QPathList(QWidget):
         self.list_widget.setSelectionMode(QAbstractItemView.SingleSelection)
         self.list_widget.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed)
         self.list_widget.itemChanged.connect(self._item_edited)
+        FitHeightToRows(self.list_widget)
         buttons = QHBoxLayout()
         for label, function in (('Add files...', self._add_files), ('Add folder...', self._add_folder),
                                 ('Remove', self._remove), ('Up', lambda: self._move(-1)),

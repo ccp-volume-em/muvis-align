@@ -6,8 +6,8 @@ import logging
 import warnings
 
 from napari.utils.notifications import show_error, show_info
-from qtpy.QtCore import QCoreApplication, QThread
-from qtpy.QtWidgets import QMessageBox
+from qtpy.QtCore import QCoreApplication, QObject, QThread
+from qtpy.QtWidgets import QMessageBox, QSizePolicy, QTableView
 
 from muvis_align.util import OperationCancelled
 
@@ -85,6 +85,47 @@ class TemporarilyDisabledWidgets(object):
     def restore(self):
         for name, widget in self.widgets.items():
             widget.enabled = self.enabled_states.get(name, True)
+
+
+class FitHeightToRows(QObject):
+    """Keeps an item view as tall as its rows, up to `max_rows`, scrolling beyond; layouts give the rest to others."""
+
+    def __init__(self, view, max_rows=6):
+        # parented to the view, so it lives as long as the view
+        super().__init__(view)
+        self.view = view
+        self.max_rows = max_rows
+        model = view.model()
+        for signal in (model.rowsInserted, model.rowsRemoved, model.modelReset, model.layoutChanged):
+            signal.connect(self.update_height)
+        view.horizontalScrollBar().rangeChanged.connect(self.update_height)
+        # the model empties itself after the view is gone, still signalling
+        view.destroyed.connect(self.view_destroyed)
+        # a fixed height alone still lets an Expanding view's row in a layout take spare height
+        view.setSizePolicy(view.sizePolicy().horizontalPolicy(), QSizePolicy.Policy.Fixed)
+        self.update_height()
+
+    def view_destroyed(self, *_):
+        self.view = None
+
+    def update_height(self, *_):
+        if self.view is not None:
+            self.fit_height(self.view)
+
+    def fit_height(self, view):
+        count = view.model().rowCount()
+        rows = min(max(count, 1), self.max_rows)
+        height = 2 * view.frameWidth()
+        if isinstance(view, QTableView):
+            row_height = view.verticalHeader().defaultSectionSize()
+            if not view.horizontalHeader().isHidden():
+                height += view.horizontalHeader().sizeHint().height()
+        else:
+            row_height = view.sizeHintForRow(0) if count else view.fontMetrics().height() + 4
+        height += rows * row_height
+        if view.horizontalScrollBar().maximum() > 0:
+            height += view.horizontalScrollBar().sizeHint().height()
+        view.setFixedHeight(height)
 
 
 class VisibleActivityDock(object):

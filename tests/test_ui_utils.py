@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from muvis_align.ui._utils import VisibleActivityDock, catch_run_errors, clear_napari_dask_cache, \
+from muvis_align.ui._utils import FitHeightToRows, VisibleActivityDock, catch_run_errors, clear_napari_dask_cache, \
     patch_multiscale_label_show, patch_shapes_text_coords
 
 
@@ -149,3 +149,22 @@ def test_clearing_napari_dask_cache_drops_the_chunks_it_kept():
     clear_napari_dask_cache()
 
     assert cache.total_bytes == 0
+
+
+def test_fit_height_to_rows_grows_with_rows_up_to_max(qapp):
+    from qtpy.QtCore import QEvent
+    from qtpy.QtWidgets import QListWidget
+
+    view = QListWidget()
+    FitHeightToRows(view, max_rows=2)
+    view.addItem('a')
+    one_row = view.height()
+    view.addItem('b')
+    two_rows = view.height()
+    view.addItem('c')
+    assert two_rows > one_row
+    assert view.height() == two_rows
+    # its model, emptied after the view is deleted, must not reach the deleted view
+    view.deleteLater()
+    qapp.processEvents()
+    qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
