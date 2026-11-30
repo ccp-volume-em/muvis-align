@@ -79,6 +79,8 @@ ok = Pipeline(params).run()     # True if no operation raised; runs in the calli
 - **Metadata axes/positions**: `source_position_x/y/z`, `source_scale_x/y/z`, `source_rotation` take `source`
   (the file's value), `source invert`, `source y` (another axis's value, e.g. for a camera with x and y swapped),
   a number, or a filename expression such as `fn[-3]*24` (`filename[-3]*24` is the same). Tiles without stage metadata need an expression.
+  2D sections at several z are fused one plane each, from the lowest z, `source_scale_z` apart (else their smallest
+  spacing): gaps between sections are closed.
 - **Method**: `phase_correlation` for translation-only tiles with good overlap; `sift`/`orb` (features) when
   there is rotation or little overlap; `elastix`/`ants` for intensity-based registration where features are unreliable (e.g. different channels).
 - **Transform**: use the simplest that fits - `translation` for stage tiles, `rigid` if tiles rotate.

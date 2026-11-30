@@ -804,6 +804,10 @@ class MVSRegistration:
                 for translation in translations:
                     translation['z'] = translations[0]['z']
 
+        if not is_3d and not is_stack:
+            # sections on fusion's planes, from the lowest z: one in a gap or off the grid would be fused nowhere
+            pack_z_positions(translations, self.fusion_z_geometry(extra_metadata, translations, scales)[0] or 1)
+
         if 'z' in output_order and z_scale is None:
             if len(delta_zs) > 0:
                 z_scale = np.min(delta_zs)
@@ -2020,13 +2024,16 @@ class MVSRegistration:
         result it returns, which is where the work is then done."""
         return not self.is_channel_overlay(dimension, extra_metadata) and 'compos' not in (fusion_method or '')
 
-    def _fusion_z_geometry(self, extra_metadata):
+    def fusion_z_geometry(self, extra_metadata, positions=None, scales=None):
         """(z scale, number of distinct z positions, whether 2D sources become a 3D stack) as fusion takes them: a
-        stack's slices have no z position of their own, and make_msims_3d() spaces them by index."""
+        stack's slices have no z position of their own, and make_msims_3d() spaces them by index.
+        `positions` and `scales` default to the stored ones."""
+        positions = self.positions if positions is None else positions
+        scales = self.scales if scales is None else scales
         z_scale = get_metadata_z_scale(self.source_metadata) or get_metadata_z_scale(extra_metadata)
         if z_scale is None:
-            z_scale = extract_z_scale(self.positions, self.scales)
-        num_z_positions = len({position.get('z') for position in self.positions if 'z' in position})
+            z_scale = extract_z_scale(positions, scales)
+        num_z_positions = len({position.get('z') for position in positions if 'z' in position})
         return z_scale, num_z_positions, num_z_positions > 1 or self.is_stack
 
     @staticmethod
@@ -2068,7 +2075,7 @@ class MVSRegistration:
             return self._composed_size()
         if transform_key is None:
             transform_key = self.reg_transform_key
-        z_scale, num_z_positions, promote_z = self._fusion_z_geometry(extra_metadata)
+        z_scale, num_z_positions, promote_z = self.fusion_z_geometry(extra_metadata)
         is_native, spacing_method = self._output_spacing_method(output_spacing, not is_channel_overlay)
         dtype = np.dtype(self.sources[0].dtype)
         nonspatial = int(np.prod([size for dim, size in self.sources[0].get_size().items() if dim not in 'zyx']))
@@ -2181,7 +2188,7 @@ class MVSRegistration:
         if transform_key is None:
             transform_key = self.reg_transform_key
 
-        z_scale, num_z_positions, promote_z = self._fusion_z_geometry(extra_metadata)
+        z_scale, num_z_positions, promote_z = self.fusion_z_geometry(extra_metadata)
         # the one place a stack becomes 3D: msims are stored 2D, and each consumer that needs the stacked geometry
         # asks for it, rather than every level of every source being rebuilt up front
         if promote_z:

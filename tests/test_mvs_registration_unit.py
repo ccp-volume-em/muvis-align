@@ -1190,6 +1190,27 @@ def test_channels_at_a_z_each_are_put_on_one_plane(tmp_path, dimension, expected
     assert [position['z'] for position in reg.positions] == expected_zs
 
 
+@pytest.mark.parametrize('z_position, z_scale, expected_zs', [
+    ('fn[-3] * 0.1', '0.1', [0, 0, 0.1, 0.1]),      # on the z scale's grid: unchanged
+    ('fn[-3] * 7 + 2', '0.1', [2, 2, 2.1, 2.1]),    # a gap: closed, from the lowest z
+    ('fn[-3] * 7 + 2', None, [2, 2, 9, 9]),         # no z scale: their spacing is the scale
+])
+def test_sections_are_packed_onto_the_fusion_z_planes(tmp_path, z_position, z_scale, expected_zs):
+    """Sections at a z each: one output plane each, from the lowest z, every plane fused."""
+    source_metadata = {'position': {'z': z_position}, 'scale': {'y': '0.032', 'x': '0.032'}}
+    if z_scale is not None:
+        source_metadata['scale']['z'] = z_scale
+    reg = MVSRegistration()
+    reg.init(operation='register', input_path=['data/S000/000_*_0.tiff', 'data/S000/001_*_0.tiff'],
+             output_path=tmp_path.as_posix() + '/', source_metadata=source_metadata)
+    reg.init_data(source_metadata=source_metadata)
+
+    assert [position['z'] for position in reg.positions] == pytest.approx(expected_zs)
+
+    fused = reg.fuse(reg.msims, transform_key=reg.source_transform_key)[0]['scale0'].ds['image']
+    assert [bool(plane.any()) for plane in fused.transpose('z', ...).values] == [True, True]
+
+
 def test_a_stack_is_stored_2d_and_becomes_3d_only_when_fused(tmp_path):
     """A stack's sources carry no z of their own: fuse() promotes them, spacing the slices by index."""
     source_metadata = {'scale': {'y': '0.032', 'x': '0.032'}}

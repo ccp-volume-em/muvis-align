@@ -726,11 +726,7 @@ class Interface:
                 logging.exception('Unable to read source data')
                 return False
 
-            # msims are built lazily by view_msims; the cheap z remapping stays eager so the shapes are right
-            z_positions = sorted(set([position.get('z', 0) for position in self.reg.positions]))
-            if len(z_positions) > 1:
-                for position in self.reg.positions:
-                    position['z'] = z_positions.index(position.get('z', 0))
+            # msims are built lazily by view_msims
             self._view_msims = None
         # only runs before registration, so the source transform key is the only one: no need to build msims
         coord_systems = [self.reg.source_transform_key]

@@ -1508,6 +1508,17 @@ def get_data_mapping(data, transform_key=None, transform=None, translation0=None
     return translation, rotation
 
 
+def pack_z_positions(positions, z_scale):
+    """Each distinct z (to 9 decimals, as calc_output_properties_from_views counts planes) moved to the lowest z plus
+    its rank times z_scale, in place: one output plane each, gaps closed, as fusion makes a plane per distinct z."""
+    z_values = sorted({round(float(position['z']), 9) for position in positions if 'z' in position})
+    if len(z_values) > 1:
+        for position in positions:
+            if 'z' in position:
+                position['z'] = z_values[0] + z_values.index(round(float(position['z']), 9)) * z_scale
+    return positions
+
+
 def extract_z_scale(positions, scales=None):
     z_scale = None
 
