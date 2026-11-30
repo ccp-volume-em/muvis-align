@@ -1038,6 +1038,24 @@ def test_registered_shapes_come_from_source_geometry_at_their_sections_z(bare_in
     assert min(point[2] for point in shapes[1]) == 4.0
 
 
+def test_sections_closer_than_one_unit_get_a_z_step_each(bare_interface):
+    """napari steps an unscaled layer's z by 1: sections 0.1 apart are shown a step each by the layer's z scale."""
+    viewer = MagicMock()
+    bare_interface.reg.sources = [SimpleNamespace(get_size=lambda: {"z": 1})] * 2
+    bare_interface.reg.positions = [{"z": 0.0}, {"z": 0.1}]
+    bare_interface.reg.fusion_z_geometry.return_value = (0.1, 2, True)
+    square = [[0.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 0.0]]
+    shapes = [[[z] + corner for corner in square] for z in (0.0, 0.1)]
+
+    bare_interface._update_view_add_shapes(viewer, shapes, ["a", "b"], ["a", "b"], [(1, 1, 1)] * 2, "sources")
+
+    args, kwargs = viewer.add_shapes.call_args
+    assert kwargs["scale"] == [0.1, 1, 1]
+    # whole steps in the layer, its sections' z in the world
+    np.testing.assert_allclose(args[0][:, :, 0], [[0] * 4, [1] * 4])
+    np.testing.assert_allclose(args[0][:, :, 0] * kwargs["scale"][0], [[0] * 4, [0.1] * 4])
+
+
 def test_update_napari_shapes_adds_3d_box_with_overlap_metadata(
     bare_interface, monkeypatch
 ):

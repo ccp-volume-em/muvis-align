@@ -1433,10 +1433,16 @@ class Interface:
                 refs = face_refs + refs
                 labels = face_labels + labels
             else:
-                shape_data = np.asarray(shapes)
+                shape_data = np.asarray(shapes, dtype=float)
                 shape_type = 'polygon'
                 edge_width = 0.1
                 face_color = face_colors
+            scale = None
+            if is_multi_z_shapes and not is_3d:
+                # napari steps an unscaled layer's z by 1: sections closer than that would share one step
+                z_scale = self.reg.fusion_z_geometry(self.extra_metadata)[0] or 1
+                shape_data[..., 0] /= z_scale
+                scale = [z_scale] + [1] * (shape_data.shape[-1] - 1)
 
             # half napari's default size, which reads oversized; the small overview's labels would be unreadable
             text = {'string': '{labels}', 'size': 6, 'color': line_color} if show_labels else None
@@ -1445,7 +1451,7 @@ class Interface:
             layer = viewer.add_shapes(shape_data, name=layer_name, shape_type=shape_type, text=text,
                                       features=features, face_color=face_color, opacity=0.5,
                                       edge_width=edge_width, edge_color=edge_color, blending=blending,
-                                      units=spatial_unit, metadata={'line_color': line_color})
+                                      units=spatial_unit, scale=scale, metadata={'line_color': line_color})
 
             return layer
         return None
