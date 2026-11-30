@@ -476,6 +476,10 @@ REFACTORING
   and transform type (sift rigid handles the slides project's ~6 deg section rotations).
 
 ### Fusion
+- **Sections at fractional z** - 2D sections are packed onto fusion's z planes in `init_data` (`pack_z_positions`, from the lowest z, the z scale from `fusion_z_geometry`), in the pipeline and plugin
+  alike; the plugin had numbered them 0, 1, 2... (12193: `S * 0.1` left only plane 0 fused). MVS fuses a section only within
+  ~1e-6 of a plane, else leaves it out: `fuse()` warns (`off_grid_sections`). The shapes layer carries the z scale so
+  each section gets a napari z step. Integer vs fractional z: same registration and fusion times.
 - **Output size in the export question** - 'Export fused data?' shows the uncompressed output, per level in
   the log, from source geometry and the registration's mappings (no msims; 0.1s for meatballs). Native fusion's
   is exactly the blocks it writes (meatballs 2.0GB, where 'Fusing 21.8GB' was the full-resolution bounding box).
