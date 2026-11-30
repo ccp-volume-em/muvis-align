@@ -34266,7 +34266,8 @@ mean: an empty background, the same in every group, would match best at zero shi
 <span class="normal">2257</span>
 <span class="normal">2258</span>
 <span class="normal">2259</span>
-<span class="normal">2260</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Interface</span><span class="p">:</span>
+<span class="normal">2260</span>
+<span class="normal">2261</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Interface</span><span class="p">:</span>
     <span class="c1"># a shape set's share of a refresh bar: it grows with the source count, and reports per source</span>
     <span class="n">shapes_weight</span> <span class="o">=</span> <span class="mi">3</span>
 
@@ -36083,7 +36084,8 @@ mean: an empty background, the same in every group, would match best at zero shi
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_restore_view</span><span class="p">():</span>
                 <span class="k">if</span> <span class="n">reply</span> <span class="o">==</span> <span class="n">QMessageBox</span><span class="o">.</span><span class="n">Yes</span><span class="p">:</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_recolor_pair_shapes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pair_indices</span><span class="p">)</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">populate_metrics_table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">metrics</span><span class="p">)</span>
+                <span class="c1"># the table showed the modified pair's live metrics: back to every pair's, stored or not</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">populate_metrics_table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">metrics</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">view_mode</span> <span class="o">=</span> <span class="n">ViewMode</span><span class="o">.</span><span class="n">OVERVIEW</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">update_registered</span><span class="p">(</span><span class="n">view_transform_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">source_transform_key</span><span class="p">)</span>
@@ -36966,14 +36968,14 @@ mean: an empty background, the same in every group, would match best at zero shi
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1993</span>
-<span class="normal">1994</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1994</span>
 <span class="normal">1995</span>
 <span class="normal">1996</span>
 <span class="normal">1997</span>
 <span class="normal">1998</span>
 <span class="normal">1999</span>
-<span class="normal">2000</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calc_mod_pair_transform</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2000</span>
+<span class="normal">2001</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calc_mod_pair_transform</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">fixed_source_affine</span><span class="p">,</span> <span class="n">moving_source_affine</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pair_source_affines</span>
     <span class="n">matsize</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">fixed_source_affine</span><span class="p">)</span>
     <span class="n">fixed_affine</span><span class="p">,</span> <span class="n">moving_affine</span> <span class="o">=</span> <span class="p">[</span><span class="n">layer</span><span class="o">.</span><span class="n">affine</span><span class="o">.</span><span class="n">affine_matrix</span><span class="p">[</span><span class="o">-</span><span class="n">matsize</span><span class="p">:,</span> <span class="o">-</span><span class="n">matsize</span><span class="p">:]</span> <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">viewer</span><span class="o">.</span><span class="n">layers</span><span class="p">]</span>
@@ -37349,8 +37351,7 @@ mean: an empty background, the same in every group, would match best at zero shi
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2217</span>
-<span class="normal">2218</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2218</span>
 <span class="normal">2219</span>
 <span class="normal">2220</span>
 <span class="normal">2221</span>
@@ -37392,7 +37393,8 @@ mean: an empty background, the same in every group, would match best at zero shi
 <span class="normal">2257</span>
 <span class="normal">2258</span>
 <span class="normal">2259</span>
-<span class="normal">2260</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fusion_process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2260</span>
+<span class="normal">2261</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fusion_process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">prepare_action</span><span class="p">()</span>
     <span class="n">needs_registration</span> <span class="o">=</span> <span class="p">(</span><span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">is_global_registered</span><span class="p">()</span>
                           <span class="ow">and</span> <span class="s1">'merge'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'registration'</span><span class="p">][</span><span class="s1">'operation'</span><span class="p">])</span>
@@ -37834,7 +37836,8 @@ mean: an empty background, the same in every group, would match best at zero shi
 <span class="normal">1981</span>
 <span class="normal">1982</span>
 <span class="normal">1983</span>
-<span class="normal">1984</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">modify_pair_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">1984</span>
+<span class="normal">1985</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">modify_pair_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">view_mode</span> <span class="o">==</span> <span class="n">ViewMode</span><span class="o">.</span><span class="n">PAIRS</span><span class="p">:</span>
         <span class="n">reply</span> <span class="o">=</span> <span class="n">QMessageBox</span><span class="o">.</span><span class="n">question</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s1">'muvis-align'</span><span class="p">,</span><span class="s1">'Store modified registration?'</span><span class="p">,</span>
                                      <span class="n">QMessageBox</span><span class="o">.</span><span class="n">Yes</span><span class="o">|</span><span class="n">QMessageBox</span><span class="o">.</span><span class="n">No</span><span class="p">)</span>
@@ -37859,7 +37862,8 @@ mean: an empty background, the same in every group, would match best at zero shi
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_restore_view</span><span class="p">():</span>
             <span class="k">if</span> <span class="n">reply</span> <span class="o">==</span> <span class="n">QMessageBox</span><span class="o">.</span><span class="n">Yes</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_recolor_pair_shapes</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pair_indices</span><span class="p">)</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">populate_metrics_table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">metrics</span><span class="p">)</span>
+            <span class="c1"># the table showed the modified pair's live metrics: back to every pair's, stored or not</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">populate_metrics_table</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">metrics</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">view_mode</span> <span class="o">=</span> <span class="n">ViewMode</span><span class="o">.</span><span class="n">OVERVIEW</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">update_registered</span><span class="p">(</span><span class="n">view_transform_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">source_transform_key</span><span class="p">)</span>
@@ -38599,8 +38603,7 @@ changed, and the project file copied next to the output. Returns whether the sou
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2067</span>
-<span class="normal">2068</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2068</span>
 <span class="normal">2069</span>
 <span class="normal">2070</span>
 <span class="normal">2071</span>
@@ -38618,7 +38621,8 @@ changed, and the project file copied next to the output. Returns whether the sou
 <span class="normal">2083</span>
 <span class="normal">2084</span>
 <span class="normal">2085</span>
-<span class="normal">2086</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">preview_fusion</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">2086</span>
+<span class="normal">2087</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">preview_fusion</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="c1"># a merge has no registered transform, so this falls back to the source positions</span>
     <span class="n">transform_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_best_transform_key</span><span class="p">()</span>
     <span class="c1"># building the data dominates, so it is weighted as such and reports from the inside</span>
@@ -38848,10 +38852,10 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2034</span>
-<span class="normal">2035</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2035</span>
 <span class="normal">2036</span>
-<span class="normal">2037</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">refresh_registered_view</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2037</span>
+<span class="normal">2038</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">refresh_registered_view</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="c1"># from source geometry and the mappings: view msims are built only if a fused preview needs them</span>
     <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_operation_progress</span><span class="p">(</span><span class="s1">'Refreshing view'</span><span class="p">,</span> <span class="n">phases</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="k">as</span> <span class="n">view_factory</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">update_registered</span><span class="p">(</span><span class="n">view_transform_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">reg_transform_key</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="n">view_factory</span><span class="p">)</span>
@@ -38904,8 +38908,7 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2002</span>
-<span class="normal">2003</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2003</span>
 <span class="normal">2004</span>
 <span class="normal">2005</span>
 <span class="normal">2006</span>
@@ -38934,7 +38937,8 @@ Cancel), offers to cancel that one.</p>
 <span class="normal">2029</span>
 <span class="normal">2030</span>
 <span class="normal">2031</span>
-<span class="normal">2032</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">registration_process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2032</span>
+<span class="normal">2033</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">registration_process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">prepare_action</span><span class="p">()</span>
     <span class="k">if</span> <span class="s1">'convert'</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'registration'</span><span class="p">][</span><span class="s1">'operation'</span><span class="p">]:</span>
         <span class="c1"># each source written at its own position, without registration or fusion</span>
@@ -39111,8 +39115,7 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2088</span>
-<span class="normal">2089</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2089</span>
 <span class="normal">2090</span>
 <span class="normal">2091</span>
 <span class="normal">2092</span>
@@ -39134,7 +39137,8 @@ Cancel), offers to cancel that one.</p>
 <span class="normal">2108</span>
 <span class="normal">2109</span>
 <span class="normal">2110</span>
-<span class="normal">2111</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
+<span class="normal">2111</span>
+<span class="normal">2112</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_convert</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">operation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'registration'</span><span class="p">][</span><span class="s1">'operation'</span><span class="p">]</span>
     <span class="n">output_folder</span> <span class="o">=</span> <span class="n">operation_to_past_participle</span><span class="p">(</span><span class="n">operation</span><span class="p">)</span>
@@ -39178,8 +39182,7 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2141</span>
-<span class="normal">2142</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2142</span>
 <span class="normal">2143</span>
 <span class="normal">2144</span>
 <span class="normal">2145</span>
@@ -39237,7 +39240,8 @@ Cancel), offers to cancel that one.</p>
 <span class="normal">2197</span>
 <span class="normal">2198</span>
 <span class="normal">2199</span>
-<span class="normal">2200</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
+<span class="normal">2200</span>
+<span class="normal">2201</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_fusion</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="n">operation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'registration'</span><span class="p">][</span><span class="s1">'operation'</span><span class="p">]</span>
     <span class="n">output_filename</span> <span class="o">=</span> <span class="n">operation_to_past_participle</span><span class="p">(</span><span class="n">operation</span><span class="p">)</span>
@@ -45300,13 +45304,13 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>src/muvis_align/ui/PathList.py</code></summary>
-                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">114</span>
-<span class="normal">115</span>
-<span class="normal">116</span>
+                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">116</span>
 <span class="normal">117</span>
 <span class="normal">118</span>
 <span class="normal">119</span>
-<span class="normal">120</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">PathList</span><span class="p">(</span><span class="n">ValueWidget</span><span class="p">):</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">PathList</span><span class="p">(</span><span class="n">ValueWidget</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""A magicgui widget for several input paths. Value is a list of path or glob strings."""</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
@@ -45343,10 +45347,10 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/PathList.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">117</span>
-<span class="normal">118</span>
-<span class="normal">119</span>
-<span class="normal">120</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">119</span>
+<span class="normal">120</span>
+<span class="normal">121</span>
+<span class="normal">122</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
     <span class="c1"># create_widget(widget_type="...PathList") leaves its string 'widget_type' in kwargs</span>
     <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s1">'widget_type'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">widget_type</span><span class="o">=</span><span class="n">_QPathListWidget</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
@@ -45392,8 +45396,7 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>src/muvis_align/ui/PathList.py</code></summary>
-                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 13</span>
-<span class="normal"> 14</span>
+                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 14</span>
 <span class="normal"> 15</span>
 <span class="normal"> 16</span>
 <span class="normal"> 17</span>
@@ -45480,7 +45483,9 @@ bar is sized for its long one - its phases would otherwise take that one's share
 <span class="normal"> 98</span>
 <span class="normal"> 99</span>
 <span class="normal">100</span>
-<span class="normal">101</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">QPathList</span><span class="p">(</span><span class="n">QWidget</span><span class="p">):</span>
+<span class="normal">101</span>
+<span class="normal">102</span>
+<span class="normal">103</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">QPathList</span><span class="p">(</span><span class="n">QWidget</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""An editable list of paths or globs, each row typed in place or added with a file or folder dialog."""</span>
 
     <span class="n">pathsChanged</span> <span class="o">=</span> <span class="n">Signal</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
@@ -45493,6 +45498,7 @@ bar is sized for its long one - its phases would otherwise take that one's share
         <span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">setSelectionMode</span><span class="p">(</span><span class="n">QAbstractItemView</span><span class="o">.</span><span class="n">SingleSelection</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">setEditTriggers</span><span class="p">(</span><span class="n">QAbstractItemView</span><span class="o">.</span><span class="n">DoubleClicked</span> <span class="o">|</span> <span class="n">QAbstractItemView</span><span class="o">.</span><span class="n">EditKeyPressed</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">itemChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_item_edited</span><span class="p">)</span>
+        <span class="n">FitHeightToRows</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="p">)</span>
         <span class="n">buttons</span> <span class="o">=</span> <span class="n">QHBoxLayout</span><span class="p">()</span>
         <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">function</span> <span class="ow">in</span> <span class="p">((</span><span class="s1">'Add files...'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_add_files</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Add folder...'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_add_folder</span><span class="p">),</span>
                                 <span class="p">(</span><span class="s1">'Remove'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remove</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Up'</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_move</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)),</span>
@@ -45660,8 +45666,7 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/PathList.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">18</span>
-<span class="normal">19</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">19</span>
 <span class="normal">20</span>
 <span class="normal">21</span>
 <span class="normal">22</span>
@@ -45678,7 +45683,9 @@ bar is sized for its long one - its phases would otherwise take that one's share
 <span class="normal">33</span>
 <span class="normal">34</span>
 <span class="normal">35</span>
-<span class="normal">36</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">36</span>
+<span class="normal">37</span>
+<span class="normal">38</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parent</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">parent</span><span class="p">)</span>
     <span class="c1"># the directory stored paths are relative to; set by the owner, as it changes with the project</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">base_dir</span> <span class="o">=</span> <span class="k">lambda</span><span class="p">:</span> <span class="kc">None</span>
@@ -45686,6 +45693,7 @@ bar is sized for its long one - its phases would otherwise take that one's share
     <span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">setSelectionMode</span><span class="p">(</span><span class="n">QAbstractItemView</span><span class="o">.</span><span class="n">SingleSelection</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">setEditTriggers</span><span class="p">(</span><span class="n">QAbstractItemView</span><span class="o">.</span><span class="n">DoubleClicked</span> <span class="o">|</span> <span class="n">QAbstractItemView</span><span class="o">.</span><span class="n">EditKeyPressed</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">itemChanged</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_item_edited</span><span class="p">)</span>
+    <span class="n">FitHeightToRows</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="p">)</span>
     <span class="n">buttons</span> <span class="o">=</span> <span class="n">QHBoxLayout</span><span class="p">()</span>
     <span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">function</span> <span class="ow">in</span> <span class="p">((</span><span class="s1">'Add files...'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_add_files</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Add folder...'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_add_folder</span><span class="p">),</span>
                             <span class="p">(</span><span class="s1">'Remove'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_remove</span><span class="p">),</span> <span class="p">(</span><span class="s1">'Up'</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">_move</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)),</span>
@@ -45717,8 +45725,8 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/PathList.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">38</span>
-<span class="normal">39</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">paths</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">40</span>
+<span class="normal">41</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">paths</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">return</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">item</span><span class="p">(</span><span class="n">row</span><span class="p">)</span><span class="o">.</span><span class="n">text</span><span class="p">()</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">count</span><span class="p">())]</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -45740,13 +45748,13 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/PathList.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">41</span>
-<span class="normal">42</span>
-<span class="normal">43</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">43</span>
 <span class="normal">44</span>
 <span class="normal">45</span>
 <span class="normal">46</span>
-<span class="normal">47</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">setPaths</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paths</span><span class="p">):</span>
+<span class="normal">47</span>
+<span class="normal">48</span>
+<span class="normal">49</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">setPaths</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">paths</span><span class="p">):</span>
     <span class="c1"># not emitted: only a user's edit is a change to store</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">blockSignals</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">list_widget</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
@@ -46979,8 +46987,7 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/create_widgets.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">81</span>
-<span class="normal">82</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">82</span>
 <span class="normal">83</span>
 <span class="normal">84</span>
 <span class="normal">85</span>
@@ -46988,7 +46995,8 @@ bar is sized for its long one - its phases would otherwise take that one's share
 <span class="normal">87</span>
 <span class="normal">88</span>
 <span class="normal">89</span>
-<span class="normal">90</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_project_widget</span><span class="p">(</span><span class="n">interface</span><span class="p">,</span> <span class="n">function</span><span class="p">):</span>
+<span class="normal">90</span>
+<span class="normal">91</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_project_widget</span><span class="p">(</span><span class="n">interface</span><span class="p">,</span> <span class="n">function</span><span class="p">):</span>
     <span class="n">project_template</span> <span class="o">=</span> <span class="p">[</span>
         <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'project_path'</span><span class="p">,</span>
          <span class="s1">'label'</span><span class="p">:</span> <span class="s1">'Project path'</span><span class="p">,</span>
@@ -47018,8 +47026,7 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/create_widgets.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">109</span>
-<span class="normal">110</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">110</span>
 <span class="normal">111</span>
 <span class="normal">112</span>
 <span class="normal">113</span>
@@ -47119,7 +47126,11 @@ bar is sized for its long one - its phases would otherwise take that one's share
 <span class="normal">207</span>
 <span class="normal">208</span>
 <span class="normal">209</span>
-<span class="normal">210</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_section_container</span><span class="p">(</span><span class="n">section_id</span><span class="p">,</span> <span class="n">section_template</span><span class="p">,</span> <span class="n">interface</span><span class="p">,</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_section_container</span><span class="p">(</span><span class="n">section_id</span><span class="p">,</span> <span class="n">section_template</span><span class="p">,</span> <span class="n">interface</span><span class="p">,</span>
                              <span class="n">connect_changed</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">function</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">add_button</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">stored_sections</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="c1"># https://pyapp-kit.github.io/magicgui/widgets/</span>
     <span class="c1"># https://pyapp-kit.github.io/magicgui/api/widgets/create_widget/</span>
@@ -47180,6 +47191,9 @@ bar is sized for its long one - its phases would otherwise take that one's share
                     <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">widget</span><span class="p">,</span> <span class="s1">'_show_file_dialog'</span><span class="p">):</span>
                 <span class="n">widget</span><span class="o">.</span><span class="n">_show_file_dialog</span> <span class="o">=</span> <span class="n">_project_relative_file_dialog</span><span class="p">(</span>
                     <span class="n">widget</span><span class="p">,</span> <span class="n">widget</span><span class="o">.</span><span class="n">_show_file_dialog</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">interface</span><span class="p">,</span> <span class="s1">'get_project_dir'</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="kc">None</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">widget_type</span> <span class="o">==</span> <span class="s1">'Table'</span><span class="p">:</span>
+                <span class="c1"># editable, a row per channel: as tall as its rows, leaving room for the read-only tables</span>
+                <span class="n">FitHeightToRows</span><span class="p">(</span><span class="n">widget</span><span class="o">.</span><span class="n">native</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">is_path_list</span><span class="p">:</span>
                 <span class="n">widget</span><span class="o">.</span><span class="n">native</span><span class="o">.</span><span class="n">base_dir</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">interface</span><span class="p">,</span> <span class="s1">'get_project_dir'</span><span class="p">,</span> <span class="k">lambda</span><span class="p">:</span> <span class="kc">None</span><span class="p">)</span>
             <span class="c1"># explicitly setting value=None triggers type deduction, and results in an error</span>
@@ -47241,8 +47255,7 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/create_widgets.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 97</span>
-<span class="normal"> 98</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 98</span>
 <span class="normal"> 99</span>
 <span class="normal">100</span>
 <span class="normal">101</span>
@@ -47250,7 +47263,8 @@ bar is sized for its long one - its phases would otherwise take that one's share
 <span class="normal">103</span>
 <span class="normal">104</span>
 <span class="normal">105</span>
-<span class="normal">106</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_template_widgets</span><span class="p">(</span><span class="n">interface</span><span class="p">):</span>
+<span class="normal">106</span>
+<span class="normal">107</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">create_template_widgets</span><span class="p">(</span><span class="n">interface</span><span class="p">):</span>
     <span class="n">widgets</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">section_id</span><span class="p">,</span> <span class="n">section_items</span> <span class="ow">in</span> <span class="n">interface</span><span class="o">.</span><span class="n">template</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="n">mirrored</span> <span class="o">=</span> <span class="n">mirrored_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">section_id</span><span class="p">,</span> <span class="p">[])</span>
@@ -47280,15 +47294,15 @@ bar is sized for its long one - its phases would otherwise take that one's share
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/create_widgets.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">213</span>
-<span class="normal">214</span>
-<span class="normal">215</span>
-<span class="normal">216</span>
-<span class="normal">217</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">217</span>
 <span class="normal">218</span>
 <span class="normal">219</span>
 <span class="normal">220</span>
-<span class="normal">221</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_file_dialog_mode</span><span class="p">(</span><span class="n">is_output</span><span class="p">,</span> <span class="n">file_count</span><span class="p">):</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_file_dialog_mode</span><span class="p">(</span><span class="n">is_output</span><span class="p">,</span> <span class="n">file_count</span><span class="p">):</span>
     <span class="c1"># https://pyapp-kit.github.io/magicgui/api/widgets/FileEdit/</span>
     <span class="k">if</span> <span class="n">file_count</span> <span class="ow">and</span> <span class="s1">'multiple'</span> <span class="ow">in</span> <span class="n">file_count</span><span class="p">:</span>
         <span class="n">mode</span> <span class="o">=</span> <span class="s1">'d'</span>
