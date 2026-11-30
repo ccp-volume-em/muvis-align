@@ -440,5 +440,5 @@ After successful registration:
 Parameters can use placeholders based on filename:
 
 - `{S}` - Matches numeric values from filename (e.g., from S001)
-- `fn[-3]` - Access filename elements by position
+- `fn[-3]` (or `filename[-3]`) - Access the numbers in the filename by position
 - Custom metadata patterns for position/scale resolution

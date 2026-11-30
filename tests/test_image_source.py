@@ -36,10 +36,11 @@ def test_tiff_image_source_labels_a_forced_c_dim_with_its_channel_name():
 def test_tiff_image_source_metadata_overrides_reach_msim():
     # a file whose name numbers are not all zero, so the position formula is exercised
     filename = DATA_DIR / TIFF_FILES[3]
-    formula = {'z': 'fn[-4]', 'y': 'fn[-3]*24', 'x': 'fn[-2]*24'}
+    # 'filename' and 'fn' name the same numbers
+    formula = {'z': 'filename[-4]', 'y': 'fn[-3]*24', 'x': 'fn[-2]*24'}
     source = TiffImageSource(str(filename), source_metadata={'scale': {'x': 0.004, 'y': 0.004}, 'position': formula})
     filename_numbers = find_all_numbers(str(filename))
-    expected_position = {dim: eval(expression, {'fn': filename_numbers}) for dim, expression in formula.items()}
+    expected_position = {dim: eval(expression, {'fn': filename_numbers, 'filename': filename_numbers}) for dim, expression in formula.items()}
 
     assert source.get_pixel_size() == pytest.approx({'y': 0.004, 'x': 0.004})
     assert source.get_position() == pytest.approx(expected_position)

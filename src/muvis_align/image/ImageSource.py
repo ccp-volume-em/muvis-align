@@ -120,7 +120,7 @@ class ImageSource:
         if isinstance(source_metadata, dict):
             filename_numeric = find_all_numbers(self.filename)
             filename_dict = {key: int(value) for key, value in split_numeric_dict(self.filename).items()}
-            context = {'filename_numeric': filename_numeric, 'fn': filename_numeric} | filename_dict
+            context = {'filename': filename_numeric, 'fn': filename_numeric} | filename_dict
             if 'position' in source_metadata:
                 translation = source_metadata['position']
                 source_position = dict(self.position)
