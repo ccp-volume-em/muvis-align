@@ -1,4 +1,4 @@
-# Tests, builds and inspects the package, and deploys the docs; nothing is published to PyPI.
+# Tests, builds and inspects the package, deploys the docs, and publishes v* tags to PyPI.
 name: tests
 
 on:
@@ -99,3 +99,19 @@ jobs:
         with:
           fetch-depth: 0
       - uses: hynek/build-and-inspect-python-package@v2
+
+  deploy:
+    name: Publish to PyPI
+    needs: [test, build-and-inspect-package]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # trusted publishing: PyPI accepts this workflow's OIDC token instead of an API token
+    permissions:
+      id-token: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Packages
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
