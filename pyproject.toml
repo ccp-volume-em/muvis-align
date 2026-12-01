@@ -1,7 +1,7 @@
 [project]
 name = "muvis-align"
 dynamic = ["version"]
-description = "Image registration using multiview-stitcher"
+description = "Register, stitch and fuse multi-tile and multi-section microscopy images in napari"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE.md"]

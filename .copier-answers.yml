@@ -15,4 +15,4 @@ install_precommit: true
 license: MIT
 module_name: muvis_align
 plugin_name: muvis-align
-short_description: Image registration using multiview-stitcher
+short_description: Register, stitch and fuse multi-tile and multi-section microscopy images in napari
