@@ -165,9 +165,9 @@ class ImageSource:
                 self.position = {dim: self.position[dim] - self.get_physical_size().get(dim, 0) / 2
                                  for dim in self.position}
 
-        if 'SBEMimage' in self.creator:
+        if 'SBEMimage' in self.creator or 'tifffile' in self.creator:
             source_version = self.creator
-            if '2025' in source_version:
+            if '2024' in source_version or '2025' in source_version:
                 metapath = find_sbemimage_meta_dir(self.filename)
                 if metapath:
                     sbemimage_config = load_sbemimage_best_config(metapath, self.filename)
