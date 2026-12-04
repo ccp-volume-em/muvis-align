@@ -78,7 +78,7 @@ ok = Pipeline(params).run()     # True if no operation raised; runs in the calli
   method will recover a wrong layout.
 - **Metadata axes/positions**: `source_position_x/y/z`, `source_scale_x/y/z`, `source_rotation` take `source`
   (the file's value), `source invert`, `source y` (another axis's value, e.g. for a camera with x and y swapped),
-  a number, or a filename expression such as `fn[-3]*24` (`filename[-3]*24` is the same). Tiles without stage metadata need an expression.
+  a number, or a filename expression such as `fn[-3]*24` (`filename[-3]*24` is the same), or by a number's leading letters in the path, e.g. `S*0.05` for `S001` (case-sensitive). Tiles without stage metadata need an expression.
   2D sections at several z are fused one plane each, from the lowest z, `source_scale_z` apart (else their smallest
   spacing): gaps between sections are closed.
 - **Method**: `phase_correlation` for translation-only tiles with good overlap; `sift`/`orb` (features) when
