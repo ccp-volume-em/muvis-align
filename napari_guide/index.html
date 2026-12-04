@@ -921,7 +921,7 @@ left it. It has one section per tab, with paths relative to the project file's f
 </tr>
 <tr>
 <td>Source position Z / Y / X</td>
-<td>Where each source's position comes from: <code>source</code> reads it from the file's metadata (<code>source invert</code> negates it; <code>source y</code> takes the source's y, for a camera whose axes are the stage's swapped), or an expression over the file name, such as <code>fn[-2]*24</code> (the second-last number in the name, times 24; <code>filename[-2]*24</code> is the same)</td>
+<td>Where each source's position comes from: <code>source</code> reads it from the file's metadata (<code>source invert</code> negates it; <code>source y</code> takes the source's y, for a camera whose axes are the stage's swapped), or an expression over the file name, such as <code>filename[-2]*24</code> (the second-last number in the name, times 24; <code>fn[-2]*24</code> is the same). A number led by letters in the path is also available by those letters: for <code>S001/tile_000.tif</code> or <code>S001_tile_000.tif</code>, Source position Z <code>S*0.05</code> places section 1 at 0.05 µm (letters are case-sensitive: SBEMimage's <code>s00538</code> is <code>s</code>)</td>
 </tr>
 <tr>
 <td>Source scale Z / Y / X</td>
