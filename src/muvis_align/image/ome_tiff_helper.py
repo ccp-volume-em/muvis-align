@@ -6,7 +6,8 @@ import dask.array as da
 from dask.base import tokenize
 from napari_meta_tiff.metadata import get_extra_metadata, get_spatial_metadata
 import zarr
-from ome_zarr.scale import Scaler
+from ome_zarr.dask_utils import resize as dask_resize
+from skimage.transform import resize
 from tifffile import TiffWriter, tifffile
 
 try:
@@ -304,14 +305,21 @@ def save_tiff(filename, data, dimension_order=None, pixel_size=None, tile_size=(
                      resolution=resolution, resolutionunit=resolution_unit)
 
 
+def halve_yx(data):
+    """`data` at half its size in its last two (y, x) dimensions, interpolated as ome-zarr's Scaler did."""
+    out_shape = tuple(data.shape[:-2]) + (data.shape[-2] // 2, data.shape[-1] // 2)
+    resize_function = dask_resize if isinstance(data, da.Array) else resize
+    return resize_function(data.astype(float), out_shape, order=1, mode='reflect',
+                           anti_aliasing=False).astype(data.dtype)
+
+
 def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], positions=[], rotation=None,
-                  tile_size=None):
+                  tile_size=None, progress_factory=None):
     """An uncompressed pyramidal OME-TIFF, its levels halving as the OME-Zarr export's do."""
     ome_metadata, resolution0, resolution_unit0 = create_tiff_metadata(pixel_size, dimension_order,
                                                                        channels, positions, rotation, is_ome=True)
     sizes_yx = {dim: data.shape[dimension_order.index(dim)] for dim in 'yx'}
     npyramid_add = len(calc_pyramid_level_factors(sizes_yx, pyramid_downsample=2, min_size=default_chunk_size))
-    scaler = Scaler(downscale=2, max_layer=npyramid_add)
     # maximum size, as written uncompressed
     max_size = data.size * data.itemsize
     size = max_size
@@ -326,9 +334,15 @@ def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], posi
         if np.any(np.array(tile_size) > np.array(shape_yx)):
             tile_size = None
 
-    with TiffWriter(filename, bigtiff=bigtiff) as writer:
-        for i in range(npyramid_add + 1):
-            if i == 0:
+    nlevels = npyramid_add + 1
+    with TiffWriter(filename, bigtiff=bigtiff) as writer, \
+         progress_phase(progress_factory, total=nlevels, desc='Writing OME-TIFF') as progress:
+        for level in range(nlevels):
+            description = f'Writing OME-TIFF level {level + 1}/{nlevels} (1/{2 ** level} size)'
+            logging.info(description)
+            if progress is not None:
+                progress.set_description(description)
+            if level == 0:
                 subifds = npyramid_add
                 subfiletype = None
                 metadata = ome_metadata
@@ -340,10 +354,11 @@ def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], posi
                 metadata = None
                 resolution = None
                 resolutionunit = None
-                data = scaler.resize_image(data)
-                data.rechunk()
+                data = halve_yx(data)
             writer.write(data, subifds=subifds, subfiletype=subfiletype, tile=tile_size,
                          resolution=resolution, resolutionunit=resolutionunit, metadata=metadata)
+            if progress is not None:
+                progress.update(1)
 
 
 def create_tiff_metadata(pixel_size, dimension_order=None, channels=[], positions=[], rotation=None, is_ome=False):

@@ -47,7 +47,7 @@ def save_image(filename, data, output_format=zarr_extension,
 
     if 'tif' in (output_format or ''):
         save_ome_tiff(str(filename) + tiff_extension, data.data, dimension_order, pixel_size,
-                      channels, positions, rotation, tile_size=block_size)
+                      channels, positions, rotation, tile_size=block_size, progress_factory=progress_factory)
     else:
         save_ome_zarr(str(filename) + zarr_extension, data, dimension_order, pixel_size,
                       channels, positions, rotations, ome_version=ome_version,
