@@ -379,50 +379,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#parameter-file-structure" class="md-nav__link">
+  <a href="#project-file-structure" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Parameter File Structure
+        Project File Structure
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Parameter File Structure">
+    <nav class="md-nav" aria-label="Project File Structure">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-general-configuration-general" class="md-nav__link">
+  <a href="#defined-by-a-bilayers-template" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. General Configuration (general)
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="1. General Configuration (general)">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#logging-options" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Logging options:
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#2-operations-operations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2. Operations (operations)
+        Defined by a Bilayers template
       
     </span>
   </a>
@@ -547,10 +519,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#multi-dataset-registration-with-matching" class="md-nav__link">
+  <a href="#sections-as-one-volume" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Multi-Dataset Registration with Matching
+        Sections as One Volume
       
     </span>
   </a>
@@ -847,50 +819,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#parameter-file-structure" class="md-nav__link">
+  <a href="#project-file-structure" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Parameter File Structure
+        Project File Structure
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Parameter File Structure">
+    <nav class="md-nav" aria-label="Project File Structure">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-general-configuration-general" class="md-nav__link">
+  <a href="#defined-by-a-bilayers-template" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. General Configuration (general)
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="1. General Configuration (general)">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#logging-options" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Logging options:
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#2-operations-operations" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        2. Operations (operations)
+        Defined by a Bilayers template
       
     </span>
   </a>
@@ -1015,10 +959,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#multi-dataset-registration-with-matching" class="md-nav__link">
+  <a href="#sections-as-one-volume" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Multi-Dataset Registration with Matching
+        Sections as One Volume
       
     </span>
   </a>
@@ -1118,117 +1062,80 @@
 
 <h1 id="running-the-muvis-align-pipeline">Running the muvis-align Pipeline</h1>
 <h2 id="overview">Overview</h2>
-<p>The muvis-align pipeline is command-line driven and uses YAML parameter files to configure all operations. The main entry point is <code>run.py</code>.</p>
-<p>For interactive work - loading a dataset, previewing pairs and fused results, and
-watching progress as it runs - see the <a href="../napari_guide/">napari plugin</a>. Both use the
-same settings: each operation of a pipeline file has the sections of a plugin project
-file (<code>input_output</code>, <code>pre_processing</code>, <code>registration</code>, <code>fusion</code>), with the names the
-project template gives them. The pipeline file adds the run's <code>general</code> settings and
-can list several operations.</p>
+<p>The command-line pipeline, <code>run.py</code>, runs a project file: the same YAML file the
+<a href="../napari_guide/">napari plugin</a> saves. Set a project up interactively - load the dataset,
+preview pairs and the fused result - then run it on a cluster without a display, or write
+the file by hand.</p>
 <h2 id="basic-usage">Basic Usage</h2>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>run.py<span class="w"> </span>resources/params_test_2d.yml
-</code></pre></div>
-<p>Where <code>resources/params_test_2d.yml</code> is your parameter configuration file.</p>
-<h2 id="parameter-file-structure">Parameter File Structure</h2>
-<p>The parameter file uses YAML format with two main sections:</p>
-<h3 id="1-general-configuration-general">1. General Configuration (<code>general</code>)</h3>
-<p>Settings of the run itself: logging and error handling.</p>
-<div class="highlight"><pre><span></span><code><span class="nt">general</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">logging</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">verbose</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
-<span class="w">    </span><span class="nt">debug</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">False</span>
-<span class="w">    </span><span class="nt">filename</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">log/muvis-align.log</span>
-<span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="s">'%(asctime)s</span><span class="nv"> </span><span class="s">%(levelname)s:</span><span class="nv"> </span><span class="s">%(message)s'</span>
-<span class="w">  </span><span class="nt">break_on_error</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">False</span>
-<span class="w">  </span><span class="nt">metadata_summary</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">False</span>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>run.py<span class="w"> </span>project.yml
 </code></pre></div>
 <table>
 <thead>
 <tr>
-<th>Parameter</th>
-<th>Type</th>
-<th>Default</th>
+<th>Option</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>break_on_error</code></td>
-<td>bool</td>
-<td><code>False</code></td>
-<td>Stop on first error (vs. continue)</td>
+<td><code>--verbose</code></td>
+<td>muvis-align's own logging, echoed to the console as well as the log file (<code>log/muvis-align.log</code>). Also turns on the dask progress bar and per-phase timing</td>
 </tr>
 <tr>
-<td><code>metadata_summary</code></td>
-<td>bool</td>
-<td><code>False</code></td>
-<td>Print metadata summary for each fileset</td>
-</tr>
-</tbody>
-</table>
-<h4 id="logging-options">Logging options:</h4>
-<table>
-<thead>
-<tr>
-<th>Parameter</th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>filename</code></td>
-<td>str</td>
-<td>Log file path (default: <code>log/muvis-align.log</code>)</td>
-</tr>
-<tr>
-<td><code>format</code></td>
-<td>str</td>
-<td>Log message format string</td>
-</tr>
-<tr>
-<td><code>verbose</code></td>
-<td>bool</td>
-<td>muvis-align's own logging, echoed to the console as well as the log file. Also turns on the dask progress bar and per-phase timing</td>
-</tr>
-<tr>
-<td><code>debug</code></td>
-<td>bool</td>
+<td><code>--debug</code></td>
 <td>External libraries (<code>multiview_stitcher</code>, <code>zarr</code>) at <code>DEBUG</code> level</td>
 </tr>
 </tbody>
 </table>
-<h3 id="2-operations-operations">2. Operations (<code>operations</code>)</h3>
-<p>List of processing operations to run sequentially, each in the project template's sections.</p>
-<div class="highlight"><pre><span></span><code><span class="nt">operations</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">input_output</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">input_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">data/S000/*.zarr</span>
-<span class="w">      </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../output/stitched/</span>
-<span class="w">      </span><span class="nt">overwrite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
-<span class="w">    </span><span class="nt">registration</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
-<span class="w">      </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orthogonal</span>
-<span class="w">      </span><span class="nt">transform_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rigid</span>
-<span class="w">      </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sift</span>
-<span class="w">      </span><span class="nt">gaussian_sigma</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<span class="w">      </span><span class="nt">normalisation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
-<span class="w">      </span><span class="nt">max_keypoints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5000</span>
-<span class="w">      </span><span class="nt">inlier_threshold_factor</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.05</span>
-<span class="w">      </span><span class="nt">max_trials</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1000</span>
-<span class="w">      </span><span class="nt">ransac_iterations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
-<span class="w">      </span><span class="nt">metrics</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ncc</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ssim</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">onmi</span><span class="p p-Indicator">]</span>
-<span class="w">      </span><span class="nt">n_parallel_pairwise_regs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<span class="w">    </span><span class="nt">fusion</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span>
+<p>The exit code is 0 unless the run raised an error, so a job or script sees a failed run as one.</p>
+<h2 id="project-file-structure">Project File Structure</h2>
+<p>A project file has four sections, with the names the project template gives them:
+<code>input_output</code>, <code>pre_processing</code>, <code>registration</code> and <code>fusion</code>. A setting left out takes
+the template's default, as in the plugin.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">input_output</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">input_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">data/S000/*.zarr</span>
+<span class="w">  </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../output/stitched/</span>
+<span class="w">  </span><span class="nt">overwrite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
+<span class="nt">registration</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
+<span class="w">  </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orthogonal</span>
+<span class="w">  </span><span class="nt">transform_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rigid</span>
+<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sift</span>
+<span class="w">  </span><span class="nt">gaussian_sigma</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">normalisation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
+<span class="w">  </span><span class="nt">max_keypoints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5000</span>
+<span class="nt">fusion</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span>
 </code></pre></div>
-<p>An operation in the former layout (<code>operation</code>, <code>input</code> or <code>output</code> at its top level) is
-refused with an error naming the sections to use instead.</p>
-<p>A few settings have no field in the plugin. They go in the section they belong to, and
-the run's RO-Crate keeps them, with a warning that the project template lacks them:
-<code>input_output.labels</code>, <code>extra_metadata</code>, <code>source_metadata</code> and <code>n_set_workers</code>;
-<code>registration.metrics</code> and <code>overlap_threshold</code>;
-<code>fusion.format</code>, <code>compression</code>, <code>npyramid_add</code>, <code>pyramid_downsample</code>, <code>preview</code>,
-<code>save_images</code> and <code>transition</code>.</p>
+<h3 id="defined-by-a-bilayers-template">Defined by a Bilayers template</h3>
+<p>The project file's format is defined in one place: the project template,
+<a href="https://github.com/ccp-volume-em/muvis-align/blob/main/src/muvis_align/ui/project_template.yaml"><code>src/muvis_align/ui/project_template.yaml</code></a>,
+a workflow description in the <a href="https://bilayers.org/">Bilayers</a> format. Each setting is one field of it, with its
+section, type, default and, for a choice, its options:</p>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">format</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dropdown</span>
+<span class="w">  </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Output format</span>
+<span class="w">  </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">File format of the fused output</span>
+<span class="w">  </span><span class="nt">options</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OME-Zarr</span>
+<span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OME-TIFF</span>
+<span class="w">    </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.tiff</span>
+<span class="w">  </span><span class="nt">default</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span>
+<span class="w">  </span><span class="nt">section_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fusion</span>
+</code></pre></div>
+<p>The same fields build the plugin's widgets, give <code>run.py</code> its defaults, and are linked from each run's RO-Crate
+as the workflow that ran. So a project file written by the plugin runs unchanged from the command line, and the
+reverse. A setting the template does not have is kept, and is listed in the RO-Crate as one it does not know.
+Registration metrics (<code>registration.metrics</code>) are such a setting: they are passed from <a href="../notebooks/">Python</a>, and
+the plugin always computes its own.</p>
+<p>A file in a former layout - with <code>general</code> and a list of <code>operations</code>, or with
+<code>operation</code>, <code>input</code> or <code>output</code> at its top level - is refused with an error saying how
+to convert it: give each former operation its own project file, and use <code>--verbose</code> and
+<code>--debug</code> instead of the <code>general</code> settings.</p>
+<p>To run several projects, run each one: for example
+<code>for project in projects/*.yml; do python run.py "$project"; done</code>, or a Slurm array job
+with one project per task.</p>
 <h2 id="operation-types">Operation Types</h2>
 <p>The operation is <code>registration.operation</code>.</p>
 <h3 id="register-image-registration"><code>register</code> - Image Registration</h3>
@@ -1236,14 +1143,14 @@ the run's RO-Crate keeps them, with a warning that the project template lacks th
 <p><strong>Variants:</strong></p>
 <ul>
 <li><code>register</code> - Basic registration</li>
-<li><code>register match LABEL</code> - Group files by matching a label in filenames, then register each group</li>
-<li><code>transition</code> - Register using a transition transform between filesets</li>
 <li><code>fuse</code> / <code>merge</code> - Fuse without registering, using the source metadata positions as they are</li>
 </ul>
 <p>The operation name also names the output: the verb is written in the past tense, so
 <code>register</code> writes <code>registered.ome.zarr</code> and <code>fuse</code> writes <code>fused.ome.zarr</code>.</p>
 <p>3D registration is not a separate variant - it follows from the data. Sources with a
-real z extent are registered in 3D.</p>
+real z extent are registered in 3D. Sections - sources at different z positions, e.g. from
+<code>source_position_z: fn[-4]</code> - are registered as one volume: each section's tiles together,
+then the sections to each other (<code>pairing: split</code>, as in the plugin).</p>
 <p>Registering a z-stack is asked for with <code>pairing: stack</code>, not by the operation - see
 the pairing strategies under <a href="#registration-configuration">Registration Configuration</a>.</p>
 <div class="admonition warning">
@@ -1259,7 +1166,6 @@ it neither registers nor writes converted output. Use the plugin for this.</p>
 <span class="w">  </span><span class="nt">input_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">data/S000/*.zarr</span><span class="w">        </span><span class="c1"># File path pattern (supports wildcards), or a list of paths</span>
 <span class="w">  </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../output/stitched/</span><span class="w"> </span><span class="c1"># Output directory</span>
 <span class="w">  </span><span class="nt">overwrite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span><span class="w">                     </span><span class="c1"># Overwrite existing output (default False)</span>
-<span class="w">  </span><span class="nt">clear</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">False</span><span class="w">                        </span><span class="c1"># Clear the output directory before processing</span>
 <span class="w">  </span><span class="nt">source_position_x</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">source</span><span class="w">           </span><span class="c1"># Where each position, scale and rotation comes from</span>
 <span class="w">  </span><span class="nt">source_position_y</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">source</span>
 <span class="w">  </span><span class="nt">source_scale_x</span><span class="p">:</span><span class="w"> </span><span class="s">'0.004'</span>
@@ -1267,8 +1173,6 @@ it neither registers nor writes converted output. Use the plugin for this.</p>
 <span class="w">  </span><span class="nt">normalise_rotated_positions</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">False</span>
 <span class="w">  </span><span class="nt">preview_scale</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">16</span><span class="w">                   </span><span class="c1"># Preview downscale factor, or a physical size such as 1um</span>
 <span class="w">  </span><span class="nt">channels_table</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">label</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">DAPI</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">GFP</span><span class="p p-Indicator">],</span><span class="nt"> color</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">'(0,</span><span class="nv"> </span><span class="s">0,</span><span class="nv"> </span><span class="s">1)'</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">'(0,</span><span class="nv"> </span><span class="s">1,</span><span class="nv"> </span><span class="s">0)'</span><span class="p p-Indicator">]}</span>
-<span class="w">  </span><span class="nt">labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">tile_00_00</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">tile_00_01</span><span class="p p-Indicator">]</span><span class="w">    </span><span class="c1"># Optional: custom labels for input files</span>
-<span class="w">  </span><span class="nt">n_set_workers</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span><span class="w">                    </span><span class="c1"># File sets of a `match` operation run at once</span>
 </code></pre></div>
 <p><strong>Source position, scale and rotation</strong> (<code>source_position_x/y/z</code>, <code>source_scale_x/y/z</code>,
 <code>source_rotation</code>), as in the plugin:</p>
@@ -1279,10 +1183,6 @@ it neither registers nor writes converted output. Use the plugin for this.</p>
 <li>a value or expression, e.g. <code>fn[-3]*24</code> (see <a href="#parameter-resolution">Parameter Resolution</a>)</li>
 </ul>
 <p><code>normalise_rotated_positions</code> straightens a rotated tile grid.</p>
-<p>What no field holds goes in <code>input_output.source_metadata</code>: flags such as <code>global center</code>
-(the centre over all file sets of a <code>match</code> operation; <code>global</code> also needs
-<code>metadata_summary: True</code>), per-file values, or a metadata file (<code>.json</code>/<code>.csv</code>).
-<code>input_output.extra_metadata</code> holds further metadata such as a z <code>scale</code>, or a metadata file.</p>
 <h4 id="registration-configuration">Registration Configuration</h4>
 <div class="highlight"><pre><span></span><code><span class="nt">registration</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
@@ -1305,20 +1205,16 @@ it neither registers nor writes converted output. Use the plugin for this.</p>
 <span class="w">  </span><span class="nt">transform_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rigid</span>
 
 <span class="w">  </span><span class="c1"># Pairing strategy</span>
-<span class="w">  </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orthogonal</span><span class="w">       </span><span class="c1"># orthogonal, stack; unset = multiview-stitcher's own pairing</span>
+<span class="w">  </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orthogonal</span><span class="w">       </span><span class="c1"># orthogonal, stack, split; default = multiview-stitcher's own pairing</span>
 
 <span class="w">  </span><span class="c1"># Global resolution method</span>
 <span class="w">  </span><span class="nt">groupwise_resolution_method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">global_optimization</span><span class="w">  </span><span class="c1"># or other methods</span>
 
 <span class="w">  </span><span class="c1"># Quality filtering</span>
 <span class="w">  </span><span class="nt">post_registration_quality_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.5</span><span class="w">  </span><span class="c1"># pairs at this quality or below are left out of the global solve</span>
-<span class="w">  </span><span class="nt">overlap_threshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.5</span><span class="w">    </span><span class="c1"># Minimum overall overlap required to proceed</span>
 
 <span class="w">  </span><span class="c1"># Parallel processing</span>
 <span class="w">  </span><span class="nt">n_parallel_pairwise_regs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-
-<span class="w">  </span><span class="c1"># Output metrics</span>
-<span class="w">  </span><span class="nt">metrics</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ncc</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ssim</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">onmi</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># Metrics to compute</span>
 </code></pre></div>
 <p><strong>Registration Methods:</strong></p>
 <ul>
@@ -1343,6 +1239,8 @@ it neither registers nor writes converted output. Use the plugin for this.</p>
 <li><code>orthogonal</code> - Pair orthogonal tiles (X-Y grid), avoiding diagonal / very small overlaps</li>
 <li><code>stack</code> - Treat the sources as a z-stack: pair consecutive views, and promote them to
   3D where the rest of the pipeline needs it</li>
+<li><code>split</code> - Register each z plane's (or channel's) tiles together first, then the stitched planes or channels
+  against each other</li>
 <li>unset - Use multiview-stitcher's own default pairing</li>
 </ul>
 <p>The plugin preselects <code>orthogonal</code>: multiview-stitcher's own pairing adds corner-only diagonal pairs, on which a
@@ -1350,7 +1248,8 @@ feature method such as SIFT can fit an arbitrary rotation that throws tiles far 
 <p><code>stack</code> pairs consecutive views - N to N+1, N+1 to N+2, and so on - so it is an
 alternative to <code>orthogonal</code>, not a modifier on it: a stack is never paired
 orthogonally. It max-projects z to register the pairs in 2D.</p>
-<p><strong>Metrics:</strong></p>
+<p><strong>Metrics:</strong> the plugin's metrics table, or <code>metrics</code> in the registration settings passed from
+<a href="../notebooks/">Python</a>, adds image metrics over each registered overlap:</p>
 <ul>
 <li><code>ncc</code> - Normalized Cross Correlation</li>
 <li><code>ssim</code> - Structural Similarity Index</li>
@@ -1361,8 +1260,6 @@ orthogonally. It max-projects z to register the pairs in 2D.</p>
 <span class="w">  </span><span class="nt">flatfield_quantiles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.95</span><span class="p p-Indicator">]</span><span class="w">  </span><span class="c1"># Flat-field quantiles: one = light image, two = dark, light image</span>
 <span class="w">  </span><span class="nt">gaussian_sigma</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span><span class="w">                  </span><span class="c1"># Gaussian blur sigma (optional)</span>
 <span class="w">  </span><span class="nt">normalisation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">global</span><span class="w">              </span><span class="c1"># Image normalization: single, global or none</span>
-<span class="w">  </span><span class="nt">filter_foreground</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span><span class="w">            </span><span class="c1"># Leave tiles unlike the median tile out of registration (pipeline only):</span>
-<span class="w">                                     </span><span class="c1"># suits one channel of mostly empty tiles, else drops the wrong ones</span>
 <span class="w">  </span><span class="nt">scale</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span><span class="w">                           </span><span class="c1"># Downsampling factor for processing, or a pixel size such as 1um</span>
 </code></pre></div>
 <h4 id="fusion-options">Fusion Options</h4>
@@ -1370,13 +1267,9 @@ orthogonally. It max-projects z to register the pairs in 2D.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">fusion</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">average</span><span class="w">          </span><span class="c1"># average, exclusive, additive, compose</span>
 <span class="w">  </span><span class="nt">spacing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">native</span><span class="w">          </span><span class="c1"># native, mean, min, max</span>
-<span class="w">  </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span>
+<span class="w">  </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span><span class="w">          </span><span class="c1"># ome.zarr or ome.tiff</span>
 <span class="w">  </span><span class="nt">block_size</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">4096</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4096</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">ome_version</span><span class="p">:</span><span class="w"> </span><span class="s">'0.5'</span>
-<span class="w">  </span><span class="nt">compression</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span>
-<span class="w">  </span><span class="nt">npyramid_add</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
-<span class="w">  </span><span class="nt">pyramid_downsample</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
-<span class="w">  </span><span class="nt">preview</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span>
 </code></pre></div>
 <p><strong>Fusion Methods:</strong></p>
 <ul>
@@ -1413,7 +1306,7 @@ orthogonally. It max-projects z to register the pairs in 2D.</p>
 <td><code>format</code></td>
 <td>str</td>
 <td><code>ome.zarr</code></td>
-<td>Output format: <code>ome.zarr</code> or <code>ome.tiff</code> (or both: <code>ome.zarr, ome.tiff</code>)</td>
+<td>Output format: <code>ome.zarr</code> or <code>ome.tiff</code>. A TIFF is fused as an OME-Zarr first (<code>&lt;name&gt;.tmp.ome.zarr</code>, removed after; it needs that disk space for a while) and converted: uncompressed, with the same pixels and pyramid levels. <code>compose</code> needs <code>ome.zarr</code></td>
 </tr>
 <tr>
 <td><code>block_size</code></td>
@@ -1425,43 +1318,7 @@ orthogonally. It max-projects z to register the pairs in 2D.</p>
 <td><code>ome_version</code></td>
 <td>str</td>
 <td><code>'0.5'</code></td>
-<td>OME-Zarr version to write: <code>'0.4'</code> or <code>'0.5'</code></td>
-</tr>
-<tr>
-<td><code>compression</code></td>
-<td>str/list</td>
-<td></td>
-<td>Compression method(s)</td>
-</tr>
-<tr>
-<td><code>npyramid_add</code></td>
-<td>int</td>
-<td><code>0</code></td>
-<td>Number of pyramid levels to add</td>
-</tr>
-<tr>
-<td><code>pyramid_downsample</code></td>
-<td>int</td>
-<td><code>2</code></td>
-<td>Downsampling factor for pyramid</td>
-</tr>
-<tr>
-<td><code>preview</code></td>
-<td>str</td>
-<td></td>
-<td>Preview format; its scale is <code>input_output.preview_scale</code></td>
-</tr>
-<tr>
-<td><code>save_images</code></td>
-<td>bool</td>
-<td><code>True</code></td>
-<td>Write the fused image</td>
-</tr>
-<tr>
-<td><code>transition</code></td>
-<td>dict</td>
-<td></td>
-<td>A <code>transition</code> operation's video: <code>frames</code>, <code>fps</code>, <code>spacing</code>, <code>scale</code></td>
+<td>OME-Zarr version to write: <code>'0.4'</code>, <code>'0.5'</code> or <code>'0.6'</code></td>
 </tr>
 </tbody>
 </table>
@@ -1479,79 +1336,74 @@ setting; give an explicit value only when the on-disk layout matters more than t
 export time. The napari plugin offers 1024, 2048, 4096 and 8192.</p>
 <p>The size actually used is written to the log, so a run can be checked after the fact.</p>
 <h2 id="complete-example-2d-stitching">Complete Example: 2D Stitching</h2>
-<div class="highlight"><pre><span></span><code><span class="nt">general</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">logging</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">verbose</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
-
-<span class="nt">operations</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">input_output</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">input_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">data/S000/*.zarr</span>
-<span class="w">      </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../output/stitched/</span>
-<span class="w">      </span><span class="nt">overwrite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
-<span class="w">    </span><span class="nt">registration</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
-<span class="w">      </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orthogonal</span>
-<span class="w">      </span><span class="nt">transform_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rigid</span>
-<span class="w">      </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sift</span>
-<span class="w">      </span><span class="nt">max_keypoints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5000</span>
-<span class="w">      </span><span class="nt">gaussian_sigma</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-<span class="w">      </span><span class="nt">normalisation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
-<span class="w">      </span><span class="nt">metrics</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ncc</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ssim</span><span class="p p-Indicator">]</span>
-<span class="w">    </span><span class="nt">fusion</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span>
+<div class="highlight"><pre><span></span><code><span class="nt">input_output</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">input_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">data/S000/*.zarr</span>
+<span class="w">  </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../output/stitched/</span>
+<span class="w">  </span><span class="nt">overwrite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
+<span class="nt">registration</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
+<span class="w">  </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orthogonal</span>
+<span class="w">  </span><span class="nt">transform_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rigid</span>
+<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sift</span>
+<span class="w">  </span><span class="nt">max_keypoints</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5000</span>
+<span class="w">  </span><span class="nt">gaussian_sigma</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">normalisation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">True</span>
+<span class="nt">fusion</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span>
 </code></pre></div>
 <h2 id="advanced-examples">Advanced Examples</h2>
-<h3 id="multi-dataset-registration-with-matching">Multi-Dataset Registration with Matching</h3>
-<div class="highlight"><pre><span></span><code><span class="nt">operations</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">input_output</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">input_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/S???/*.tiff</span>
-<span class="w">      </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../stitched/S{S}/</span>
-<span class="w">      </span><span class="nt">source_scale_x</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.004</span>
-<span class="w">      </span><span class="nt">source_scale_y</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.004</span>
-<span class="w">      </span><span class="nt">source_position_x</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn[-2]*24</span>
-<span class="w">      </span><span class="nt">source_position_y</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn[-3]*24</span>
-<span class="w">    </span><span class="nt">registration</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register match S</span>
-<span class="w">      </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orb</span>
-<span class="w">      </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orthogonal</span>
-<span class="w">      </span><span class="nt">transform_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">translation</span>
+<h3 id="sections-as-one-volume">Sections as One Volume</h3>
+<div class="highlight"><pre><span></span><code><span class="nt">input_output</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">input_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/S???/*.tiff</span>
+<span class="w">  </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../stitched/</span>
+<span class="w">  </span><span class="nt">source_scale_x</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.004</span>
+<span class="w">  </span><span class="nt">source_scale_y</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.004</span>
+<span class="w">  </span><span class="nt">source_position_x</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn[-2]*24</span>
+<span class="w">  </span><span class="nt">source_position_y</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn[-3]*24</span>
+<span class="w">  </span><span class="nt">source_position_z</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fn[-4]</span>
+<span class="nt">registration</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
+<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orb</span>
+<span class="w">  </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">split</span>
+<span class="w">  </span><span class="nt">transform_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">translation</span>
 </code></pre></div>
-<p>Registers files from multiple directories (S001, S002, etc.) separately, using <code>{S}</code> placeholder in output path.</p>
+<p>The tiles of folders S001, S002, ... are placed by the numbers in their filenames, each
+folder on its own z plane: each section's tiles are registered together, then the
+sections to each other, into one volume.</p>
 <h3 id="stack-registration">Stack Registration</h3>
-<div class="highlight"><pre><span></span><code><span class="nt">operations</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">input_output</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">input_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./registered.ome.zarr</span>
-<span class="w">      </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../aligned/</span>
-<span class="w">    </span><span class="nt">pre_processing</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">scale</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
-<span class="w">    </span><span class="nt">registration</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
-<span class="w">      </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stack</span>
-<span class="w">      </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orb</span>
-<span class="w">      </span><span class="nt">transform_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rigid</span>
+<div class="highlight"><pre><span></span><code><span class="nt">input_output</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">input_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./registered.ome.zarr</span>
+<span class="w">  </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../aligned/</span>
+<span class="nt">pre_processing</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">scale</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="nt">registration</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
+<span class="w">  </span><span class="nt">pairing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stack</span>
+<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orb</span>
+<span class="w">  </span><span class="nt">transform_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rigid</span>
 </code></pre></div>
 <p>Registers slices as a z-stack, pairing them consecutively (N to N+1, N+1 to N+2, ...).</p>
 <h3 id="multi-channel-registration">Multi-Channel Registration</h3>
-<div class="highlight"><pre><span></span><code><span class="nt">operations</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">input_output</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">input_path</span><span class="p">:</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/channel0_registered.ome.zarr</span>
-<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/channel1_registered.ome.zarr</span>
-<span class="w">      </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/output/fused/</span>
-<span class="w">    </span><span class="nt">pre_processing</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">normalisation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">single</span>
-<span class="w">    </span><span class="nt">registration</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
-<span class="w">      </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ants</span>
-<span class="w">      </span><span class="nt">channel</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span><span class="w">  </span><span class="c1"># Register using first channel</span>
+<div class="highlight"><pre><span></span><code><span class="nt">input_output</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">input_path</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/channel0_registered.ome.zarr</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/data/channel1_registered.ome.zarr</span>
+<span class="w">  </span><span class="nt">output_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/output/fused/</span>
+<span class="w">  </span><span class="nt">registration_dimension</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">c</span>
+<span class="nt">pre_processing</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">normalisation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">single</span>
+<span class="nt">registration</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">operation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">register</span>
+<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ants</span>
+<span class="w">  </span><span class="nt">channel</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0</span><span class="w">  </span><span class="c1"># Register using first channel</span>
 </code></pre></div>
 <p>Combines multiple channels using registration from a specific channel.</p>
 <h2 id="running-the-pipeline">Running the Pipeline</h2>
 <ol>
-<li><strong>Create a parameter file</strong> (e.g., <code>params.yml</code>)</li>
+<li><strong>Save a project file</strong> from the plugin, or write one (e.g., <code>project.yml</code>)</li>
 <li>
 <p><strong>Run the pipeline:</strong>
-   <div class="highlight"><pre><span></span><code>python<span class="w"> </span>run.py<span class="w"> </span>params.yml
+   <div class="highlight"><pre><span></span><code>python<span class="w"> </span>run.py<span class="w"> </span>project.yml
 </code></pre></div></p>
 </li>
 <li>
@@ -1562,7 +1414,7 @@ export time. The napari plugin offers 1024, 2048, 4096 and 8192.</p>
 </ol>
 <p>On a Slurm cluster, <a href="https://github.com/ccp-volume-em/muvis-align/blob/main/run_pipeline.sh"><code>run_pipeline.sh</code></a>
 runs the same command as a batch job:</p>
-<div class="highlight"><pre><span></span><code>sbatch<span class="w"> </span>run_pipeline.sh<span class="w"> </span>params.yml
+<div class="highlight"><pre><span></span><code>sbatch<span class="w"> </span>run_pipeline.sh<span class="w"> </span>project.yml
 </code></pre></div>
 <p>The job's CPUs, memory and time limit are the <code>#SBATCH</code> lines at the top of the script; its <code>ml</code> and <code>conda</code> lines
 load one cluster's Python environment, so adapt them to yours. Fusion runs on every CPU of the job, its blocks
@@ -1571,7 +1423,7 @@ The script's 64G is enough for a 34,000-tile project.</p>
 <h2 id="output-structure">Output Structure</h2>
 <p>After successful registration:</p>
 <ul>
-<li><code>registered.ome.zarr</code> - Registered &amp; fused output image (named after the operation)</li>
+<li><code>registered.ome.zarr</code> (or <code>registered.ome.tiff</code>) - Registered &amp; fused output image (named after the operation)</li>
 <li><code>mappings.json</code> / <code>mappings.csv</code> - Final registration mappings</li>
 <li><code>pair_mappings.json</code> - Per-pair registration mappings; with split pairing also each group pair's, marked
   <code>"kind": "split_group"</code></li>
@@ -1591,11 +1443,9 @@ The script's 64G is enough for a 34,000-tile project.</p>
 <li><strong>Poor registration</strong>: Try different <code>method</code>, increase <code>max_keypoints</code>, or adjust <code>normalisation</code></li>
 </ul>
 <h2 id="parameter-resolution">Parameter Resolution</h2>
-<p>Parameters can use placeholders based on filename:</p>
+<p>Source position, scale and rotation can be expressions of the numbers in each filename:</p>
 <ul>
-<li><code>{S}</code> - Matches numeric values from filename (e.g., from S001)</li>
-<li><code>fn[-3]</code> (or <code>filename[-3]</code>) - Access the numbers in the filename by position</li>
-<li>Custom metadata patterns for position/scale resolution</li>
+<li><code>fn[-3]</code> (or <code>filename[-3]</code>) - the filename's numbers by position, e.g. <code>fn[-3]*24</code></li>
 </ul>
 
 

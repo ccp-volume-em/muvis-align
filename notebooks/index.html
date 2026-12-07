@@ -466,17 +466,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#feature_matching_overlayipynb" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        feature_matching_overlay.ipynb
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#stitching2d_metricsipynb" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -840,17 +829,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#feature_matching_overlayipynb" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        feature_matching_overlay.ipynb
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#stitching2d_metricsipynb" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1069,11 +1047,6 @@
 <td>Advanced users</td>
 </tr>
 <tr>
-<td><a href="#feature_matching_overlayipynb">feature_matching_overlay.ipynb</a></td>
-<td>Tile overlap visualization</td>
-<td>Debugging</td>
-</tr>
-<tr>
 <td><a href="#stitching2d_metricsipynb">stitching2d_metrics.ipynb</a></td>
 <td>2D stitching with metrics</td>
 <td>Quality analysis</td>
@@ -1111,7 +1084,7 @@
 
 <span class="c1"># Load and preprocess</span>
 <span class="n">sims</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">init_data</span><span class="p">()</span>
-<span class="n">reg_sims</span><span class="p">,</span> <span class="n">reg_indices</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">preprocess</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">normalisation</span><span class="o">=</span><span class="s1">'global'</span><span class="p">)</span>
+<span class="n">reg_sims</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">preprocess</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">normalisation</span><span class="o">=</span><span class="s1">'global'</span><span class="p">)</span>
 
 <span class="c1"># Configure and run registration</span>
 <span class="n">register_params</span> <span class="o">=</span> <span class="p">{</span>
@@ -1122,7 +1095,7 @@
     <span class="c1"># ... more parameters</span>
 <span class="p">}</span>
 
-<span class="n">results</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">reg_sims</span><span class="p">,</span> <span class="n">reg_indices</span><span class="p">,</span> <span class="n">register_params</span><span class="p">)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">reg_sims</span><span class="p">,</span> <span class="n">register_params</span><span class="p">)</span>
 
 <span class="c1"># Fuse registered images</span>
 <span class="n">fusion_params</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'method'</span><span class="p">:</span> <span class="s1">'average'</span><span class="p">}</span>
@@ -1147,7 +1120,7 @@
                       <span class="n">output_path</span><span class="o">=</span><span class="s1">'../../output/'</span><span class="p">,</span> 
                       <span class="n">ui</span><span class="o">=</span><span class="s1">'mpl'</span><span class="p">)</span>
 <span class="n">sims</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">init_data</span><span class="p">()</span>
-<span class="n">reg_sims</span><span class="p">,</span> <span class="n">reg_indices</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">preprocess</span><span class="p">(</span><span class="n">sims</span><span class="p">)</span>
+<span class="n">reg_sims</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">preprocess</span><span class="p">(</span><span class="n">sims</span><span class="p">)</span>
 
 <span class="n">register_params</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s1">'pairing'</span><span class="p">:</span> <span class="s1">'orthogonal'</span><span class="p">,</span>
@@ -1161,7 +1134,7 @@
     <span class="s1">'ransac_iterations'</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
 <span class="p">}</span>
 
-<span class="n">results</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">reg_sims</span><span class="p">,</span> <span class="n">reg_indices</span><span class="p">,</span> <span class="n">register_params</span><span class="p">)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">reg_sims</span><span class="p">,</span> <span class="n">register_params</span><span class="p">)</span>
 
 <span class="c1"># Report quality metrics</span>
 <span class="n">qualities</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">value</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">results</span><span class="p">[</span><span class="s1">'registration_qualities'</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -1187,7 +1160,7 @@
                       <span class="n">ui</span><span class="o">=</span><span class="s1">'mpl'</span><span class="p">,</span> 
                       <span class="n">debug</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">sims</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">init_data</span><span class="p">()</span>
-<span class="n">norm_sims</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">preprocess</span><span class="p">(</span><span class="n">sims</span><span class="p">)</span>
+<span class="n">norm_sims</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">preprocess</span><span class="p">(</span><span class="n">sims</span><span class="p">)</span>
 
 <span class="c1"># Get and visualize overlap</span>
 <span class="n">overlap1</span><span class="p">,</span> <span class="n">overlap2</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">get_overlap_images</span><span class="p">(</span><span class="n">norm_sims</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">norm_sims</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> 
@@ -1241,7 +1214,7 @@
                       <span class="n">ui</span><span class="o">=</span><span class="s1">'mpl'</span><span class="p">,</span> 
                       <span class="n">debug</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">sims</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">init_data</span><span class="p">()</span>
-<span class="n">norm_sims</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">preprocess</span><span class="p">(</span><span class="n">sims</span><span class="p">)</span>
+<span class="n">norm_sims</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">preprocess</span><span class="p">(</span><span class="n">sims</span><span class="p">)</span>
 
 <span class="c1"># Get overlap with metrics</span>
 <span class="n">overlap1</span><span class="p">,</span> <span class="n">overlap2</span><span class="p">,</span> <span class="n">sims_pixel_space</span> <span class="o">=</span> <span class="n">get_overlap_images</span><span class="p">(</span><span class="n">norm_sims</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">norm_sims</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> 
@@ -1260,41 +1233,6 @@
 <li><strong>ONMI</strong> (Overlapping Normalized Mutual Information) - 0 to 1, higher is better</li>
 </ul>
 <p><strong>Use Case:</strong> Parameter tuning by iteratively adjusting parameters and checking improvement in metrics</p>
-<hr />
-<h2 id="feature_matching_overlayipynb">feature_matching_overlay.ipynb</h2>
-<p><strong>Purpose:</strong> Visualize feature matching between specific tile pairs with overlay</p>
-<p><strong>Best for:</strong> Debugging specific tile pairs and understanding spatial relationships</p>
-<p><strong>Key Features:</strong></p>
-<ol>
-<li><strong>Custom Tile Selection</strong> - Load specific tiles you want to analyze</li>
-<li><strong>Transform Integration</strong> - Load pre-computed transforms from JSON</li>
-<li><strong>Overlay Visualization</strong> - Visual comparison of tiles with estimated alignment</li>
-</ol>
-<p><strong>Main Operations:</strong></p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Specify exact tiles to compare</span>
-<span class="n">input_path</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'../data/S000/S000_000_000.ome.zarr'</span><span class="p">,</span> 
-              <span class="s1">'../data/S001/S001_000_001.ome.zarr'</span><span class="p">]</span>
-<span class="n">extra_metadata</span> <span class="o">=</span> <span class="s1">'../aligned_stitched_mappings1.json'</span>  <span class="c1"># Pre-computed transforms</span>
-
-<span class="n">reg</span> <span class="o">=</span> <span class="n">MVSRegistration</span><span class="p">(</span><span class="n">input_path</span><span class="o">=</span><span class="n">input_path</span><span class="p">,</span> 
-                      <span class="n">extra_metadata</span><span class="o">=</span><span class="n">extra_metadata</span><span class="p">,</span>
-                      <span class="n">output_path</span><span class="o">=</span><span class="s1">'../../output/'</span><span class="p">,</span> 
-                      <span class="n">ui</span><span class="o">=</span><span class="s1">'mpl'</span><span class="p">,</span> 
-                      <span class="n">debug</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">reg</span><span class="o">.</span><span class="n">file_labels</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'S000_000_000'</span><span class="p">,</span> <span class="s1">'S001_000_001'</span><span class="p">]</span>
-<span class="n">sims</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">init_data</span><span class="p">()</span>
-<span class="n">norm_sims</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">preprocess</span><span class="p">(</span><span class="n">sims</span><span class="p">)</span>
-
-<span class="c1"># Visualize overlap</span>
-<span class="n">overlap1</span><span class="p">,</span> <span class="n">overlap2</span><span class="p">,</span> <span class="n">sims_pixel_space</span> <span class="o">=</span> <span class="n">get_overlap_images</span><span class="p">(</span><span class="n">norm_sims</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">norm_sims</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> 
-                                                           <span class="n">reg</span><span class="o">.</span><span class="n">source_transform_key</span><span class="p">)</span>
-</code></pre></div>
-<p><strong>Use Case:</strong> </p>
-<ul>
-<li>Verify if pre-computed registrations are correct</li>
-<li>Inspect specific problematic tile pairs</li>
-<li>Validate transformation matrices from previous runs</li>
-</ul>
 <hr />
 <h2 id="stitching2d_metricsipynb">stitching2d_metrics.ipynb</h2>
 <p><strong>Purpose:</strong> Complete 2D stitching with detailed metrics reporting</p>
@@ -1320,7 +1258,7 @@
     <span class="s1">'n_parallel_pairwise_regs'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
 <span class="p">}</span>
 
-<span class="n">results</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">reg_sims</span><span class="p">,</span> <span class="n">reg_indices</span><span class="p">,</span> <span class="n">register_params</span><span class="p">)</span>
+<span class="n">results</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">reg_sims</span><span class="p">,</span> <span class="n">register_params</span><span class="p">)</span>
 
 <span class="c1"># Access metrics</span>
 <span class="n">pair_metrics</span> <span class="o">=</span> <span class="n">results</span><span class="p">[</span><span class="s1">'metrics'</span><span class="p">]</span>
@@ -1356,9 +1294,7 @@
 
 <span class="c1"># Step 2: Global registration (with optional quality filtering)</span>
 <span class="n">register_params</span><span class="p">[</span><span class="s1">'post_registration_quality_threshold'</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.7</span>
-<span class="n">global_results</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">register_global</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">msims_reg</span><span class="p">,</span> 
-                                    <span class="n">register_indices</span><span class="o">=</span><span class="n">reg_indices</span><span class="p">,</span>
-                                    <span class="n">params</span><span class="o">=</span><span class="n">register_params</span><span class="p">)</span>
+<span class="n">global_results</span> <span class="o">=</span> <span class="n">reg</span><span class="o">.</span><span class="n">register_global</span><span class="p">(</span><span class="n">msims_reg</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="n">register_params</span><span class="p">)</span>
 
 <span class="c1"># Step 3: Inspect and save</span>
 <span class="n">transforms</span> <span class="o">=</span> <span class="n">global_results</span><span class="p">[</span><span class="s1">'transforms'</span><span class="p">]</span>
