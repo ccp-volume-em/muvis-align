@@ -81,24 +81,6 @@ quarter of the job's memory), so the peak scales with the job: 33.3GB on a 64GB 
 
 ## In progress
 
-- **Single project format** (branch `single-project-format`): the project file (Bilayers template) becomes the only
-  format for plugin and CLI; `general`/`operations` go. One commit per step, done steps ticked:
-  - [x] 1 remove foreground filtering and all register_indices/source_indices re-indexing
-  - [x] 2 remove transition (save_video, operation word, transform key)
-  - [x] 3 remove match S, n_set_workers, global center/rotation, input_output source_metadata/extra_metadata/labels,
-    image/reg_util.py
-  - [x] 4 fusion.format (ome.zarr | ome.tiff, template dropdown); drop both-formats path, compression, pyramid
-    params, fusion.preview/create_preview; tiff uncompressed, always pyramid; check tiff fusion path on data/
-  - [x] 5 run.py project.yml [--verbose] [--debug]; Pipeline runs one project with template defaults; error for old
-    files replaces check_operation_layout (metrics stays API-only, not in template)
-  - [x] 6 resources: delete obsolete (EM04768/EM04788, transition, 2stage, match, multichannel), convert rest
-  - [x] 7 docs/pipeline.md, README, skill (SKILL.md, python-api.md, examples), notebooks, notes
-  - [x] 8 OME-TIFF via the zarr fusion (temporary zarr, converted tile by tile, empty tiles left out), its own
-    bar half with level pixel sizes; docs on the Bilayers-defined project file
-  - [x] full suite, capture-driver run (fusion to OME-TIFF)
-  - [x] merged to main and pushed (5dde4ea)
-  - Then: tag v0.8.0 (on the user's go-ahead: publishes to PyPI)
-
 - **MVS upstream 1a (robust linear_two_pass)**, in the fork `../multiview-stitcher`, branch `robust-linear-two-pass`:
   `robust_rounds`/`robust_scale`/`robust_tolerance` options on `linear_two_pass`, reweighting inside the solver on
   numpy components (xarray built once). Committed (3605dc0) and pushed to the fork; matches `robust_linear` (rounds =
