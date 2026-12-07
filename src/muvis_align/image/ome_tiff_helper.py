@@ -320,15 +320,17 @@ def tiff_tile_size(tile_size, shape_yx):
                  for size, extent in zip(tile_size, shape_yx))
 
 
-def iterate_tiles(data, tile_size):
+def iterate_tiles(data, tile_size, progress=None):
     """`data`'s (y, x) tiles in TIFF order, plane by plane, each row of tiles read at once: tifffile reads a dask
-    array chunk by chunk, which is slow."""
+    array chunk by chunk, which is slow. `progress` advances by each row of tiles' pixel rows."""
     tile_y, tile_x = tile_size
     for plane in np.ndindex(*data.shape[:-2]):
         for start_y in range(0, data.shape[-2], tile_y):
             band = np.asarray(data[plane + (slice(start_y, start_y + tile_y),)])
             for start_x in range(0, band.shape[-1], tile_x):
                 yield np.ascontiguousarray(band[:, start_x:start_x + tile_x])
+            if progress is not None:
+                progress.update(band.shape[0])
 
 
 def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], positions=[], rotation=None,
@@ -351,8 +353,10 @@ def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], posi
     bigtiff = (total_bytes > 2 ** 32)
 
     nlevels = len(levels)
+    # in pixel rows over all planes, which the time to write follows
+    total_rows = sum(int(np.prod(level.shape[:-1])) for level in levels)
     with TiffWriter(filename, bigtiff=bigtiff) as writer, \
-         progress_phase(progress_factory, total=nlevels, desc='Writing OME-TIFF') as progress:
+         progress_phase(progress_factory, total=total_rows, desc='Writing OME-TIFF') as progress:
         for index, level in enumerate(levels):
             description = (f'Writing OME-TIFF level {index + 1}/{nlevels}'
                            f' ({level.shape[-1]} x {level.shape[-2]} pixels)')
@@ -365,10 +369,8 @@ def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], posi
                                resolutionunit=resolution_unit0)
             else:
                 options = dict(subfiletype=1, metadata=None)
-            writer.write(iterate_tiles(level, level_tile_size), shape=tuple(level.shape), dtype=level.dtype,
-                         tile=level_tile_size, **options)
-            if progress is not None:
-                progress.update(1)
+            writer.write(iterate_tiles(level, level_tile_size, progress), shape=tuple(level.shape),
+                         dtype=level.dtype, tile=level_tile_size, **options)
 
 
 def create_tiff_metadata(pixel_size, dimension_order=None, channels=[], positions=[], rotation=None, is_ome=False):

@@ -2146,7 +2146,9 @@ class Interface:
         # building the sources and their flat-field model report a phase each, when they run; the export, the
         # fusion written to zarr or the save computing a lazy fusion, is the last and takes the rest
         early_phases = int(self.reg.msims_build_pending()) + int(self.reg.flatfield_pending(pre_processing))
-        with self._operation_progress('Fusion', progress_factory, phases=early_phases + 1) as factory:
+        # a tiff fused to zarr is then converted, a phase of its own
+        export_phases = 2 if is_tiff and fuses_to_zarr else 1
+        with self._operation_progress('Fusion', progress_factory, phases=early_phases + export_phases) as factory:
             if not nested:
                 # the export's phase fills the bar, not the close after it
                 factory.last_phase_share = 1.0
