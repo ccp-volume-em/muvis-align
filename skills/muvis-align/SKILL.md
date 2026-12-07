@@ -30,7 +30,9 @@ installed package: from an installed package, use the Python form below.
 
 ## Project file shape
 
-The napari plugin saves this file, and `run.py` runs it. A setting left out takes the plugin's default.
+The napari plugin saves this file, and `run.py` runs it. A setting left out takes the plugin's default. Every
+setting, its options and default are defined in the Bilayers project template,
+`src/muvis_align/ui/project_template.yaml`: check a name or option there.
 
 ```yaml
 input_output:

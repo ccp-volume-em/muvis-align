@@ -160,6 +160,7 @@ Source: [`src/muvis_align/ui/project_template.yaml`](https://github.com/ccp-volu
 The project_template.yaml file is written in the Bilayers format and serves as the declarative description of the muvis-align workflow.
 The file is used to dynamically generate the [magicgui](https://pyapp-kit.github.io/magicgui/)-based [napari](https://napari.org/stable/) user interface, allowing workflow parameters, input definitions, and processing options to be defined in a structured configuration file rather than being hard-coded in the application.
 This approach simplifies interface maintenance, improves reproducibility, and enables the same workflow definition to be reused across the [napari](https://napari.org/stable/) plugin, command-line execution, and containerized deployments.
+It is also the one definition of the project file: the plugin saves its settings in the template's sections, and `run.py` ([`Pipeline`](https://github.com/ccp-volume-em/muvis-align/blob/main/src/muvis_align/Pipeline.py)) fills in what a project file leaves out from the template's defaults, so both run the same file (see [Project File Structure](pipeline.md#project-file-structure)).
 Bilayers schemas are represented as a [Pydantic](https://docs.pydantic.dev/) model, which adds typed validation and structured serialization for this workflow definition layer.
 
 Source: [`src/muvis_align/ui/bilayers_util.py`](https://github.com/ccp-volume-em/muvis-align/blob/main/src/muvis_align/ui/bilayers_util.py)

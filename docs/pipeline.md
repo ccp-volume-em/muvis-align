@@ -43,6 +43,33 @@ fusion:
   format: ome.zarr
 ```
 
+### Defined by a Bilayers template
+
+The project file's format is defined in one place: the project template,
+[`src/muvis_align/ui/project_template.yaml`](https://github.com/ccp-volume-em/muvis-align/blob/main/src/muvis_align/ui/project_template.yaml),
+a workflow description in the [Bilayers](https://bilayers.org/) format. Each setting is one field of it, with its
+section, type, default and, for a choice, its options:
+
+```yaml
+- name: format
+  type: dropdown
+  label: Output format
+  description: File format of the fused output
+  options:
+  - label: OME-Zarr
+    value: ome.zarr
+  - label: OME-TIFF
+    value: ome.tiff
+  default: ome.zarr
+  section_id: fusion
+```
+
+The same fields build the plugin's widgets, give `run.py` its defaults, and are linked from each run's RO-Crate
+as the workflow that ran. So a project file written by the plugin runs unchanged from the command line, and the
+reverse. A setting the template does not have is kept, and is listed in the RO-Crate as one it does not know.
+Registration metrics (`registration.metrics`) are such a setting: they are passed from [Python](notebooks.md), and
+the plugin always computes its own.
+
 A file in a former layout - with `general` and a list of `operations`, or with
 `operation`, `input` or `output` at its top level - is refused with an error saying how
 to convert it: give each former operation its own project file, and use `--verbose` and
