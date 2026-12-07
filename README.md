@@ -71,6 +71,10 @@ pip install "muvis-align[all]"
 The command-line script, example project files and notebooks are in this repository,
 not the pip package: see the [documentation](https://ccp-volume-em.github.io/muvis-align/).
 
+To upgrade, update the plugin in napari's plugin manager, or run `pip install -U muvis-align`. From 0.8.0 the plugin
+and the command line use one project file; a former command-line parameter file (with `general` and `operations`)
+needs converting, as the [upgrade notes](https://ccp-volume-em.github.io/muvis-align/#upgrading) explain.
+
 ### For AI coding agents
 
 A skill teaches coding agents to use muvis-align: choosing settings, writing project files and calling it

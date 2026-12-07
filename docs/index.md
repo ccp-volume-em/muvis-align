@@ -66,6 +66,19 @@ The command-line script (`run.py`), the example project files (`resources/`) and
 notebooks (`notebooks/`) are in the [source repository](https://github.com/ccp-volume-em/muvis-align),
 not the pip package, so clone it to use those.
 
+### Upgrading
+
+- **napari**: open **Plugins → Install/Uninstall Plugins...** and update `muvis-align`, then restart napari.
+- **pip**: `pip install -U muvis-align` (or `pip install -U "muvis-align[all]"`).
+- **Docker**: `docker pull quay.io/ccp-volume-em/muvis-align-xpra:latest`.
+- **Slurm cluster**: add `--pull` to `xpra-connect.sh`.
+
+From 0.8.0 the plugin and the command line use one project file, the one the plugin saves (see
+[Project File Structure](pipeline.md#project-file-structure)). A project saved by an earlier plugin still opens; a
+setting it no longer has is kept and reported. A command-line parameter file with `general` and a list of
+`operations` is refused, with an error saying how to convert it into project files. The
+[release notes](https://github.com/ccp-volume-em/muvis-align/releases/tag/v0.8.0) list what was removed.
+
 ## Where the napari plugin runs
 
 ### On your own machine
