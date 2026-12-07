@@ -322,13 +322,18 @@ def tiff_tile_size(tile_size, shape_yx):
 
 def iterate_tiles(data, tile_size, progress=None):
     """`data`'s (y, x) tiles in TIFF order, plane by plane, each row of tiles read at once: tifffile reads a dask
-    array chunk by chunk, which is slow. `progress` advances by each row of tiles' pixel rows."""
+    array chunk by chunk, which is slow. An empty tile is None, which tifffile leaves out of the file (read back as
+    zeros): a fusion's bounding box is mostly empty. `progress` advances by each row of tiles' pixel rows."""
     tile_y, tile_x = tile_size
+    is_first = True
     for plane in np.ndindex(*data.shape[:-2]):
         for start_y in range(0, data.shape[-2], tile_y):
             band = np.asarray(data[plane + (slice(start_y, start_y + tile_y),)])
             for start_x in range(0, band.shape[-1], tile_x):
-                yield np.ascontiguousarray(band[:, start_x:start_x + tile_x])
+                tile = band[:, start_x:start_x + tile_x]
+                # tifffile reads the tiles' layout off the first, so that one is always written
+                yield np.ascontiguousarray(tile) if is_first or tile.any() else None
+                is_first = False
             if progress is not None:
                 progress.update(band.shape[0])
 
@@ -348,7 +353,7 @@ def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], posi
             levels.append(halve_yx(levels[-1]))
     ome_metadata, resolution0, resolution_unit0 = create_tiff_metadata(pixel_size, dimension_order,
                                                                        channels, positions, rotation, is_ome=True)
-    # as written uncompressed
+    # as if no tile were empty
     total_bytes = sum(int(np.prod(level.shape)) * level.dtype.itemsize for level in levels)
     bigtiff = (total_bytes > 2 ** 32)
 
@@ -358,11 +363,12 @@ def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], posi
     with TiffWriter(filename, bigtiff=bigtiff) as writer, \
          progress_phase(progress_factory, total=total_rows, desc='Writing OME-TIFF') as progress:
         for index, level in enumerate(levels):
-            description = (f'Writing OME-TIFF level {index + 1}/{nlevels}'
-                           f' ({level.shape[-1]} x {level.shape[-2]} pixels)')
-            logging.info(description)
-            if progress is not None:
-                progress.set_description(description)
+            step = f'Writing OME-TIFF {index + 1}/{nlevels}'
+            logging.info(f'{step} ({level.shape[-1]} x {level.shape[-2]} pixels)')
+            # named on the bar as the fusion names its levels
+            set_step = getattr(progress_factory, 'set_step', None)
+            if set_step is not None:
+                set_step(step)
             level_tile_size = tiff_tile_size(tile_size, level.shape[-2:])
             if index == 0:
                 options = dict(subifds=nlevels - 1, metadata=ome_metadata, resolution=resolution0[:2],
