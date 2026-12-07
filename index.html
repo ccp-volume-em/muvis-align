@@ -372,6 +372,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#upgrading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrading
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -739,6 +750,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#upgrading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrading
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -904,6 +926,18 @@ It is also listed on the <a href="https://napari-hub.org/plugins/muvis-align">na
 <p>The command-line script (<code>run.py</code>), the example project files (<code>resources/</code>) and the
 notebooks (<code>notebooks/</code>) are in the <a href="https://github.com/ccp-volume-em/muvis-align">source repository</a>,
 not the pip package, so clone it to use those.</p>
+<h3 id="upgrading">Upgrading</h3>
+<ul>
+<li><strong>napari</strong>: open <strong>Plugins → Install/Uninstall Plugins...</strong> and update <code>muvis-align</code>, then restart napari.</li>
+<li><strong>pip</strong>: <code>pip install -U muvis-align</code> (or <code>pip install -U "muvis-align[all]"</code>).</li>
+<li><strong>Docker</strong>: <code>docker pull quay.io/ccp-volume-em/muvis-align-xpra:latest</code>.</li>
+<li><strong>Slurm cluster</strong>: add <code>--pull</code> to <code>xpra-connect.sh</code>.</li>
+</ul>
+<p>From 0.8.0 the plugin and the command line use one project file, the one the plugin saves (see
+<a href="pipeline/#project-file-structure">Project File Structure</a>). A project saved by an earlier plugin still opens; a
+setting it no longer has is kept and reported. A command-line parameter file with <code>general</code> and a list of
+<code>operations</code> is refused, with an error saying how to convert it into project files. The
+<a href="https://github.com/ccp-volume-em/muvis-align/releases/tag/v0.8.0">release notes</a> list what was removed.</p>
 <h2 id="where-the-napari-plugin-runs">Where the napari plugin runs</h2>
 <h3 id="on-your-own-machine">On your own machine</h3>
 <p>Install the plugin <a href="#from-napari">from napari</a>: napari, the plugin and your data are all on your own machine.</p>
