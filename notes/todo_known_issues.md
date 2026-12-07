@@ -96,7 +96,8 @@ quarter of the job's memory), so the peak scales with the job: 33.3GB on a 64GB 
   - [x] 8 OME-TIFF via the zarr fusion (temporary zarr, converted tile by tile, empty tiles left out), its own
     bar half with level pixel sizes; docs on the Bilayers-defined project file
   - [x] full suite, capture-driver run (fusion to OME-TIFF)
-  - Then: merge to main, tag v0.8.0 (both on the user's go-ahead)
+  - [x] merged to main and pushed (5dde4ea)
+  - Then: tag v0.8.0 (on the user's go-ahead: publishes to PyPI)
 
 - **MVS upstream 1a (robust linear_two_pass)**, in the fork `../multiview-stitcher`, branch `robust-linear-two-pass`:
   `robust_rounds`/`robust_scale`/`robust_tolerance` options on `linear_two_pass`, reweighting inside the solver on
