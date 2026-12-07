@@ -28,6 +28,12 @@ jobs:
       matrix:
         platform: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.12", "3.13", "3.14"]
+        # hosted macOS runners are often short, so test one Python version there
+        exclude:
+          - platform: macos-latest
+            python-version: "3.12"
+          - platform: macos-latest
+            python-version: "3.14"
 
     steps:
       - uses: actions/checkout@v7

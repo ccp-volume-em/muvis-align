@@ -6,7 +6,7 @@
 [![DOI](https://zenodo.org/badge/github/852659782.svg)](https://doi.org/10.5281/zenodo.24926726)
 [![PyPI](https://img.shields.io/pypi/v/muvis-align.svg?color=green)](https://pypi.org/project/muvis-align)
 [![Python Version](https://img.shields.io/pypi/pyversions/muvis-align.svg?color=green)](https://python.org)
-[![tests](https://github.com/ccp-volume-em/muvis-align/actions/workflows/test_and_deploy.yml/badge.svg)](https://github.com/ccp-volume-em/muvis-align/actions/workflows/test_and_deploy.yml)
+[![tests](https://github.com/ccp-volume-em/muvis-align/actions/workflows/test_and_deploy.yml/badge.svg?branch=main&event=push)](https://github.com/ccp-volume-em/muvis-align/actions/workflows/test_and_deploy.yml)
 [![codecov](https://codecov.io/gh/ccp-volume-em/muvis-align/branch/main/graph/badge.svg)](https://codecov.io/gh/ccp-volume-em/muvis-align)
 [![npe2](https://img.shields.io/badge/plugin-npe2-blue?link=https://napari.org/stable/plugins/index.html)](https://napari.org/stable/plugins/index.html)
 [![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-purple.json)](https://github.com/copier-org/copier)
