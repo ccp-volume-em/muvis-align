@@ -89,9 +89,9 @@ quarter of the job's memory), so the peak scales with the job: 33.3GB on a 64GB 
     image/reg_util.py
   - [x] 4 fusion.format (ome.zarr | ome.tiff, template dropdown); drop both-formats path, compression, pyramid
     params, fusion.preview/create_preview; tiff uncompressed, always pyramid; check tiff fusion path on data/
-  - [ ] 5 run.py project.yml [--verbose] [--debug]; Pipeline runs one project with template defaults; error for old
+  - [x] 5 run.py project.yml [--verbose] [--debug]; Pipeline runs one project with template defaults; error for old
     files replaces check_operation_layout (metrics stays API-only, not in template)
-  - [ ] 6 resources: delete obsolete (EM04768/EM04788, transition, 2stage, match, multichannel), convert rest
+  - [x] 6 resources: delete obsolete (EM04768/EM04788, transition, 2stage, match, multichannel), convert rest
   - [ ] 7 docs/pipeline.md, README, skill (SKILL.md, python-api.md, examples), notebooks, notes
   - Then: full suite, capture-driver run (ask first)
 
