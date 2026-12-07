@@ -20,7 +20,7 @@ from qtpy.QtCore import QEventLoop, QObject, QTimer, Qt, Signal
 from qtpy.QtGui import QColor
 from qtpy.QtWidgets import QApplication, QMessageBox
 
-from muvis_align.constants import zarr_extension, tiff_extension, default_transform_key, default_quality_key, \
+from muvis_align.constants import zarr_extension, tiff_extension, fusion_temp_suffix, default_transform_key, default_quality_key, \
     default_interactive_preview_scale, default_chunk_size, _available_memory_bytes, napari_dask_cache_share, \
     spatial_unit, registration_method_params
 from muvis_align.file.project_yaml import (read_params, get_template_params, get_unknown_params, write_params,
@@ -2136,7 +2136,7 @@ class Interface:
         output_format = self.params['fusion'].get('format') or zarr_extension
         is_tiff = ('tif' in output_format)
 
-        fuses_to_zarr = not is_tiff and self.reg.fuses_to_zarr(self.params['fusion']['method'],
+        fuses_to_zarr = self.reg.fuses_to_zarr(self.params['fusion']['method'],
                                                                self.params['input_output']['registration_dimension'],
                                                                self.extra_metadata)
         # used once: settings or registration may change before another fusion
@@ -2163,22 +2163,19 @@ class Interface:
                         transform_key=self.get_best_transform_key(),
                         output_spacing=self.params['fusion']['spacing'],
                         dimension=self.params['input_output']['registration_dimension'],
-                        # a tiff is written from the fused image below, so fusion writes no zarr for it
-                        output_filename=None if is_tiff else output_filename,
+                        # a tiff is converted from the zarr the fusion writes
+                        output_filename=output_filename + fusion_temp_suffix if is_tiff else output_filename,
                         block_size=block_size,
                         ome_version=self.params['fusion']['ome_version'],
                         extra_metadata=self.extra_metadata,
                         level_bytes=[level['bytes'] for level in level_estimate['levels']] if level_estimate else None)
-                    if not is_saved:
-                        # save() takes a single-resolution sim: the pyramid's finest scale
-                        save_sim = extract_sims_from_fused(fused_image)
-                        self.reg.save(output_filename, save_sim, format=output_format,
-                                      transform_key=self.get_best_transform_key(),
-                                      translations0=self.reg.positions,
-                                      channels=self.extra_metadata.get('channels', []),
-                                      block_size=save_block_size,
-                                      ome_version=self.params['fusion']['ome_version'],
-                                      progress_factory=worker_factory)
+                    fused_image = self.reg.save_fused(output_filename, fused_image, is_saved, format=output_format,
+                                                      transform_key=self.get_best_transform_key(),
+                                                      translations0=self.reg.positions,
+                                                      channels=self.extra_metadata.get('channels', []),
+                                                      block_size=save_block_size,
+                                                      ome_version=self.params['fusion']['ome_version'],
+                                                      progress_factory=worker_factory)
                     image_filenames = [path[len(self.reg.output):] for path in self._output_paths(output_filename)
                                        if os.path.exists(path)]
                     self.reg.write_ro_crates(image_filenames, self.params)
@@ -2202,7 +2199,8 @@ class Interface:
 
     def _output_paths(self, output_filename, output=None):
         output = os.path.join(output, '') if output else self.reg.output
-        return [output + output_filename + extension for extension in (zarr_extension, tiff_extension)]
+        return [output + output_filename + extension
+                for extension in (zarr_extension, tiff_extension, fusion_temp_suffix + zarr_extension)]
 
 
     def fusion_process(self):

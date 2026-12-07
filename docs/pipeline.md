@@ -224,7 +224,7 @@ fusion:
 |----------------------|------|---------|-------------|
 | `method`             | str | `average` | Fusion method, as above |
 | `spacing`            | str | `native` | Output pixel size: `native` (each level at the sources' own pixel sizes, never upsampled; written to zarr only, else `mean`), `mean`, `min` (highest resolution) or `max` (lowest resolution) |
-| `format`             | str | `ome.zarr` | Output format: `ome.zarr` or `ome.tiff`. A TIFF is uncompressed, with pyramid levels halving as the OME-Zarr's do |
+| `format`             | str | `ome.zarr` | Output format: `ome.zarr` or `ome.tiff`. A TIFF is fused as an OME-Zarr first (`<name>.tmp.ome.zarr`, removed after; it needs that disk space for a while) and converted: uncompressed, with the same pixels and pyramid levels. `compose` needs `ome.zarr` |
 | `block_size`         | list | | Block size for the output `[x, y]` or `[x, y, z]`. Leave unset to size it automatically - see [Block size](#block-size) |
 | `ome_version`        | str | `'0.5'` | OME-Zarr version to write: `'0.4'`, `'0.5'` or `'0.6'` |
 

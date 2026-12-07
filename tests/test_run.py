@@ -227,27 +227,29 @@ def test_fusion_settings_take_the_plugins_spacing_and_default_to_native(fusion_p
     assert reg.fusion_settings() == expected
 
 
-@pytest.mark.parametrize('output_format', ['ome.zarr', 'ome.tiff'])
-def test_fusion_writes_only_the_chosen_format(tmp_path, output_format):
+def test_fusion_writes_only_the_chosen_format(tmp_path):
+    import numpy as np
     import tifffile
-    from muvis_align.constants import default_chunk_size
-    from muvis_align.image.util import calc_pyramid_level_factors
+    import zarr
 
     with open(os.path.join('resources', 'params_test_2d.yml'), 'r', encoding='utf8') as file:
         params = yaml.safe_load(file)
     params['registration']['operation'] = 'fuse'
-    params['input_output']['output_path'] = tmp_path.as_posix() + '/'
-    params['fusion'] = {'format': output_format}
-    reg = MVSRegistration()
-    reg.init_params(params)
+    for output_format in ['ome.zarr', 'ome.tiff']:
+        output = tmp_path / output_format
+        params['input_output']['output_path'] = output.as_posix() + '/'
+        params['fusion'] = {'format': output_format}
+        reg = MVSRegistration()
+        reg.init_params(params)
+        reg.run()
+        # the zarr a tiff is converted from is gone too
+        assert sorted(path.name for path in output.glob('fused*')) == ['fused.' + output_format]
 
-    reg.run()
-
-    written = sorted(path.name for path in tmp_path.glob('fused.*'))
-    assert written == ['fused.' + output_format]
-    if output_format == 'ome.tiff':
-        with tifffile.TiffFile(tmp_path / 'fused.ome.tiff') as tif:
-            series = tif.series[0]
-            sizes = {dim: series.shape[series.axes.lower().index(dim)] for dim in 'yx'}
-            assert len(series.levels) == 1 + len(calc_pyramid_level_factors(sizes, min_size=default_chunk_size))
-            assert tif.pages[0].compression == 1
+    group = zarr.open_group(tmp_path / 'ome.zarr' / 'fused.ome.zarr', mode='r')
+    zarr_levels = [np.asarray(group[key]) for key in sorted(group.array_keys(), key=int)]
+    with tifffile.TiffFile(tmp_path / 'ome.tiff' / 'fused.ome.tiff') as tif:
+        assert tif.pages[0].compression == 1
+        tiff_levels = [level.asarray() for level in tif.series[0].levels]
+    assert len(tiff_levels) == len(zarr_levels) > 1
+    for tiff_level, zarr_level in zip(tiff_levels, zarr_levels):
+        np.testing.assert_array_equal(tiff_level, zarr_level.reshape(tiff_level.shape))

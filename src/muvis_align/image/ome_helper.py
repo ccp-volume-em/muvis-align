@@ -8,7 +8,13 @@ def save_image(filename, data, output_format=zarr_extension,
                transform_key=None, channels=None, translations0=None,
                block_size=None, ome_version=default_ome_zarr_version,
                verbose=False, progress_factory=None):
-    """Write data as one OME-Zarr, or as one OME-TIFF when output_format is a tiff format."""
+    """Write data as one OME-Zarr, or as one OME-TIFF when output_format is a tiff format. A multiscale `data`
+    (such as a fused OME-Zarr read back) is written as a TIFF with its own levels."""
+    levels = None
+    if isinstance(data, xr.DataTree):
+        scale_keys = msi_utils.get_sorted_scale_keys(data)
+        levels = [msi_utils.get_sim_from_msim(data, scale=scale_key).data for scale_key in scale_keys]
+        data = msi_utils.get_sim_from_msim(data, scale=scale_keys[0])
     if isinstance(data, list):
         data0 = data[0]
         positions = []
@@ -46,8 +52,11 @@ def save_image(filename, data, output_format=zarr_extension,
     pixel_size = si_utils.get_spacing_from_sim(data0)
 
     if 'tif' in (output_format or ''):
+        if isinstance(data, list):
+            raise ValueError('Compose keeps each source as it is, which only an OME-Zarr scene holds: '
+                             'choose OME-Zarr as the fusion format')
         save_ome_tiff(str(filename) + tiff_extension, data.data, dimension_order, pixel_size,
-                      channels, positions, rotation, tile_size=block_size, progress_factory=progress_factory)
+                      channels, positions, rotation, tile_size=block_size, levels=levels, progress_factory=progress_factory)
     else:
         save_ome_zarr(str(filename) + zarr_extension, data, dimension_order, pixel_size,
                       channels, positions, rotations, ome_version=ome_version,

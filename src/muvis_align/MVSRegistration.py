@@ -23,6 +23,7 @@ import importlib.resources
 import networkx as nx
 import numpy as np
 import os.path
+import shutil
 from pathlib import Path
 from skimage.transform import resize
 import warnings
@@ -33,6 +34,7 @@ from muvis_align.file.transforms import write_transforms, read_transforms
 from muvis_align.GlobalOptProgress import GlobalOptProgress
 from muvis_align.image.flatfield import apply_msim_flatfield_model, calc_msims_flatfield_model
 from muvis_align.image.ome_helper import save_image
+from muvis_align.image.ome_tiff_helper import read_tiff_level_arrays
 from muvis_align.image.ome_zarr_helper import save_ome_multiscale_levels, save_ome_zarr_scene
 from muvis_align.image.source_helper import create_image_source, get_missing_metadata_summary
 from muvis_align.image.util import *
@@ -567,8 +569,8 @@ class MVSRegistration:
         if ('register' in operation or 'fuse' in operation or 'merge' in operation):
             with Timer('fuse image', verbose=self.logging_time):
                 fusion_method, output_spacing = self.fusion_settings()
-                # a tiff is written from the fused image below, so fusion writes no zarr for it
-                zarr_output_filename = None if is_tiff else output_filename
+                # a tiff is converted from the zarr the fusion writes
+                zarr_output_filename = output_filename + fusion_temp_suffix if is_tiff else output_filename
                 # msims as stored (2D for a stack): fuse() promotes what it needs to
                 fuse_msims = self.flatfield_corrected_msims(msims, self.preprocess_params)
                 fused_msim, is_saved = self.fuse(fuse_msims, fusion_method=fusion_method, output_spacing=output_spacing,
@@ -579,13 +581,10 @@ class MVSRegistration:
             fused_msim = msims
             is_saved = False
 
-        if not is_saved:
-            logging.info('Saving fused image...')
-            with Timer('save fused image', verbose=self.logging_time):
-                # save_image() only accepts sims
-                self.save(output_filename, extract_sims_from_fused(fused_msim),
-                          transform_key=transform_key, translations0=self.positions, format=output_format,
-                          block_size=output_block_size, ome_version=output_ome_version)
+        with Timer('save fused image', verbose=self.logging_time):
+            self.save_fused(output_filename, fused_msim, is_saved, format=output_format, transform_key=transform_key,
+                            translations0=self.positions, block_size=output_block_size,
+                            ome_version=output_ome_version)
         image_paths = [output_filename + (tiff_extension if is_tiff else zarr_extension)]
 
         self.write_ro_crates(image_paths, self.params)
@@ -2271,6 +2270,27 @@ class MVSRegistration:
                    transform_key=transform_key, channels=channels, translations0=translations0,
                    block_size=block_size, ome_version=ome_version,
                    verbose=self.verbose, progress_factory=progress_factory)
+
+    def save_fused(self, output_filename, fused, is_saved, format=zarr_extension, transform_key=None,
+                   translations0=None, channels=[], block_size=None, ome_version=default_ome_zarr_version,
+                   progress_factory=None):
+        """A fuse() result as `format`, unless fuse() wrote it already; returns the fused image as written. A TIFF is
+        converted from the OME-Zarr fuse() wrote as `output_filename` + fusion_temp_suffix, which is removed after."""
+        is_tiff = ('tif' in format)
+        if is_saved and not is_tiff:
+            return fused
+        try:
+            self.save(output_filename, fused if is_saved else extract_sims_from_fused(fused), format=format,
+                      transform_key=transform_key, translations0=translations0, channels=channels,
+                      block_size=block_size, ome_version=ome_version, progress_factory=progress_factory)
+            if is_saved and isinstance(fused, xr.DataTree):
+                # read from the TIFF, as the zarr it came from is removed
+                tiff_levels = read_tiff_level_arrays(self.output + output_filename + tiff_extension)
+                fused = msim_with_level_data(fused, tiff_levels) if tiff_levels else None
+        finally:
+            if is_saved:
+                shutil.rmtree(self.output + output_filename + fusion_temp_suffix + zarr_extension, ignore_errors=True)
+        return fused
 
     def save_native_levels(self, output_filename, msim, position=None, channels=None, min_length=128,
                            compression=None, ome_version=default_ome_zarr_version):

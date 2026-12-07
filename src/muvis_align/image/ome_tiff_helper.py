@@ -313,50 +313,60 @@ def halve_yx(data):
                            anti_aliasing=False).astype(data.dtype)
 
 
+def tiff_tile_size(tile_size, shape_yx):
+    """A (y, x) tile no larger than needed for `shape_yx`, each side a multiple of 16 as TIFF requires."""
+    tile_size = tile_size[-2:] if tile_size else (default_chunk_size, default_chunk_size)
+    return tuple(max(16, min(int(size), -(-extent // 16) * 16) // 16 * 16)
+                 for size, extent in zip(tile_size, shape_yx))
+
+
+def iterate_tiles(data, tile_size):
+    """`data`'s (y, x) tiles in TIFF order, plane by plane, each row of tiles read at once: tifffile reads a dask
+    array chunk by chunk, which is slow."""
+    tile_y, tile_x = tile_size
+    for plane in np.ndindex(*data.shape[:-2]):
+        for start_y in range(0, data.shape[-2], tile_y):
+            band = np.asarray(data[plane + (slice(start_y, start_y + tile_y),)])
+            for start_x in range(0, band.shape[-1], tile_x):
+                yield np.ascontiguousarray(band[:, start_x:start_x + tile_x])
+
+
 def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], positions=[], rotation=None,
-                  tile_size=None, progress_factory=None):
-    """An uncompressed pyramidal OME-TIFF, its levels halving as the OME-Zarr export's do."""
+                  tile_size=None, levels=None, progress_factory=None):
+    """An uncompressed pyramidal OME-TIFF, written a row of tiles at a time. Its levels are `levels` (level 0 first,
+    such as a fused OME-Zarr's) where given, else `data` halving as the OME-Zarr export's levels do."""
+    if levels:
+        # a level scaled in z too has no place in a TIFF, whose sub-resolutions are per plane
+        levels = [level for level in levels if tuple(level.shape[:-2]) == tuple(levels[0].shape[:-2])]
+    else:
+        sizes_yx = {dim: data.shape[dimension_order.index(dim)] for dim in 'yx'}
+        npyramid_add = len(calc_pyramid_level_factors(sizes_yx, pyramid_downsample=2, min_size=default_chunk_size))
+        levels = [data]
+        for _ in range(npyramid_add):
+            levels.append(halve_yx(levels[-1]))
     ome_metadata, resolution0, resolution_unit0 = create_tiff_metadata(pixel_size, dimension_order,
                                                                        channels, positions, rotation, is_ome=True)
-    sizes_yx = {dim: data.shape[dimension_order.index(dim)] for dim in 'yx'}
-    npyramid_add = len(calc_pyramid_level_factors(sizes_yx, pyramid_downsample=2, min_size=default_chunk_size))
-    # maximum size, as written uncompressed
-    max_size = data.size * data.itemsize
-    size = max_size
-    for _ in range(npyramid_add):
-        size //= 4
-        max_size += size
-    bigtiff = (max_size > 2 ** 32)
+    # as written uncompressed
+    total_bytes = sum(int(np.prod(level.shape)) * level.dtype.itemsize for level in levels)
+    bigtiff = (total_bytes > 2 ** 32)
 
-    if tile_size:
-        tile_size = tile_size[-2:]  # assume order zyx (inversed xyz)
-        shape_yx = [data.shape[dimension_order.index(dim)] for dim in 'yx']
-        if np.any(np.array(tile_size) > np.array(shape_yx)):
-            tile_size = None
-
-    nlevels = npyramid_add + 1
+    nlevels = len(levels)
     with TiffWriter(filename, bigtiff=bigtiff) as writer, \
          progress_phase(progress_factory, total=nlevels, desc='Writing OME-TIFF') as progress:
-        for level in range(nlevels):
-            description = f'Writing OME-TIFF level {level + 1}/{nlevels} (1/{2 ** level} size)'
+        for index, level in enumerate(levels):
+            description = (f'Writing OME-TIFF level {index + 1}/{nlevels}'
+                           f' ({level.shape[-1]} x {level.shape[-2]} pixels)')
             logging.info(description)
             if progress is not None:
                 progress.set_description(description)
-            if level == 0:
-                subifds = npyramid_add
-                subfiletype = None
-                metadata = ome_metadata
-                resolution = resolution0[:2]
-                resolutionunit = resolution_unit0
+            level_tile_size = tiff_tile_size(tile_size, level.shape[-2:])
+            if index == 0:
+                options = dict(subifds=nlevels - 1, metadata=ome_metadata, resolution=resolution0[:2],
+                               resolutionunit=resolution_unit0)
             else:
-                subifds = None
-                subfiletype = 1
-                metadata = None
-                resolution = None
-                resolutionunit = None
-                data = halve_yx(data)
-            writer.write(data, subifds=subifds, subfiletype=subfiletype, tile=tile_size,
-                         resolution=resolution, resolutionunit=resolutionunit, metadata=metadata)
+                options = dict(subfiletype=1, metadata=None)
+            writer.write(iterate_tiles(level, level_tile_size), shape=tuple(level.shape), dtype=level.dtype,
+                         tile=level_tile_size, **options)
             if progress is not None:
                 progress.update(1)
 

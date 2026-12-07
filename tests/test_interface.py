@@ -1611,6 +1611,7 @@ def test_run_fusion_fuses_by_best_transform_key(bare_interface, monkeypatch, tmp
         return_value="source_metadata"
     )
     bare_interface.reg.fuse.return_value = ("fused", True)
+    bare_interface.reg.save_fused.side_effect = lambda filename, fused, is_saved, **_: fused
     bare_interface._run_off_thread = lambda func, factory: func(MagicMock())
     monkeypatch.setattr(
         interface_module, "NapariMVSProgress", lambda **_: nullcontext()
@@ -1621,8 +1622,8 @@ def test_run_fusion_fuses_by_best_transform_key(bare_interface, monkeypatch, tmp
 
     _, fuse_kwargs = bare_interface.reg.fuse.call_args
     assert fuse_kwargs["transform_key"] == "source_metadata"
-    # is_saved was True, so the separate save() path is not taken
-    assert not bare_interface.reg.save.called
+    # what fuse() wrote is handed on as written
+    assert bare_interface.reg.save_fused.call_args.args == ("merged", "fused", True)
     bare_interface.reg.write_ro_crates.assert_called_once_with(
         ["merged" + interface_module.zarr_extension], bare_interface.params)
 
@@ -1702,6 +1703,7 @@ def test_fusion_process_parses_block_size_and_updates_state(
     }
     bare_interface.reg.is_fused.return_value = False
     bare_interface.reg.fuse.return_value = ("fused", None)
+    bare_interface.reg.save_fused.side_effect = lambda filename, fused, is_saved, **_: fused
     bare_interface.get_all_widgets = MagicMock(return_value={})
     bare_interface._show_view_image = MagicMock()
     bare_interface._refresh_view_shapes = MagicMock()
@@ -1714,9 +1716,6 @@ def test_fusion_process_parses_block_size_and_updates_state(
         return getattr(interface_module.QMessageBox, reply)
 
     monkeypatch.setattr(interface_module.QMessageBox, "question", question)
-    # fuse() always returns real msims in production - this test only cares about block_size
-    # parsing and state transitions, so stand in a passthrough for the msim->sim extraction step
-    monkeypatch.setattr(interface_module, "extract_sims_from_fused", lambda result: result)
 
     bare_interface.fusion_process()
 

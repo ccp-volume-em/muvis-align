@@ -728,6 +728,26 @@ def extract_sims_from_fused(result):
     return msi_utils.get_sim_from_msim(result, scale=msi_utils.get_sorted_scale_keys(result)[0])
 
 
+def msim_with_level_data(msim, level_datas):
+    """`msim` with its scales' image data replaced in order by `level_datas`, a written file's levels: scales scaled
+    beyond y and x, which such a file leaves out, dropped. None if the levels do not match the scales."""
+    scale_keys = msi_utils.get_sorted_scale_keys(msim)
+    leading_shape = msim[scale_keys[0]]['image'].shape[:-2]
+    kept_keys = [scale_key for scale_key in scale_keys if msim[scale_key]['image'].shape[:-2] == leading_shape]
+    if len(kept_keys) != len(level_datas):
+        return None
+    nodes = {}
+    for index, (scale_key, level_data) in enumerate(zip(kept_keys, level_datas)):
+        dataset = msim[scale_key].to_dataset()
+        image = dataset['image']
+        if level_data.size != image.size:
+            return None
+        nodes[f'scale{index}'] = dataset.assign(image=image.copy(data=da.reshape(level_data, image.shape)))
+    tree = xr.DataTree.from_dict(nodes)
+    tree.attrs = dict(msim.attrs)
+    return tree
+
+
 def wrap_sims_as_msims(sims):
     # a single-level msim per sim with no real pyramid behind it, for msims-only APIs such as fuse();
     # scale_factors=[] skips a downsample pyramid nothing uses
