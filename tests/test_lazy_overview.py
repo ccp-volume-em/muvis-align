@@ -269,7 +269,7 @@ def test_a_tile_read_leaves_dasks_global_callbacks_alone(tmp_path):
 
 def test_a_pre_processed_msim_is_read_at_its_own_levels(tmp_path):
     reg = registration(tmp_path)
-    msims, _, _ = reg.preprocess(reg.ensure_msims(), normalisation='individual')
+    msims, _ = reg.preprocess(reg.ensure_msims(), normalisation='individual')
     sim = msi_utils.get_sim_from_msim(msims[0])
 
     levels = MsimLevels(msims[0])

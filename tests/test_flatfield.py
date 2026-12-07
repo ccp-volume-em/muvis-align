@@ -64,7 +64,7 @@ def test_single_quantile_divides_every_tile_by_one_shared_light_image(monkeypatc
     # any single quantile is the light image (no dark subtraction), with no per-tile offset
     light = quantile_images[1]
     multi_msims = [noise_msim(seed) for seed in range(2)]
-    monkeypatch.setattr(flatfield, 'calc_flatfield_images', lambda sims, quantiles, foreground_map=None: [light])
+    monkeypatch.setattr(flatfield, 'calc_flatfield_images', lambda sims, quantiles: [light])
 
     model = flatfield.calc_msims_flatfield_model(multi_msims, [quantile])
     result = [flatfield.apply_msim_flatfield_model(msim, model) for msim in multi_msims]
@@ -105,7 +105,7 @@ def test_flatfield_correction_is_msims_in_msims_out(monkeypatch, quantile_images
     for msim in multi_msims:
         msi_utils.set_affine_transform(msim, registered[None], transform_key='registered')
 
-    monkeypatch.setattr(flatfield, 'calc_flatfield_images', lambda sims, quantiles, foreground_map=None: quantile_images)
+    monkeypatch.setattr(flatfield, 'calc_flatfield_images', lambda sims, quantiles: quantile_images)
 
     model = flatfield.calc_msims_flatfield_model(multi_msims, [0.1, 0.9])
     result = [flatfield.apply_msim_flatfield_model(msim, model) for msim in multi_msims]

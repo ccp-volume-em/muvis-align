@@ -306,7 +306,7 @@ msims = pooled_map(build_msim, len(self.sources), default_msim_build_workers, pr
                    desc='Building sources', weight=weight,
                    timing_label='Build msims' if self.logging_time else None)
 ...
-results = self.register_global(self.pair_msims, register_indices=register_indices, params=params)
+results = self.register_global(self.pair_msims, params=params)
 ```
 
 The parsed OME metadata (axes, units, voxel scale, translations/positions, channels, and coordinate transforms) is preserved in this [`xarray`](https://docs.xarray.dev/)-based `MSIM` (multiscale-spatial-image) representation, where image data remains in labeled dimensions and spatial context is stored as coordinates/attributes. This metadata is propagated through image operations, updated during pairwise/global registration, and carried into fusion/export (for example, OME-Zarr) to preserve physical-space interpretation and multiscale provenance.
@@ -517,10 +517,10 @@ Pair mappings, final mappings, and metrics are saved separately.
 Source: [`src/muvis_align/MVSRegistration.py`](https://github.com/ccp-volume-em/muvis-align/blob/main/src/muvis_align/MVSRegistration.py)
 
 ```python
-def register(self, register_msims=None, register_indices=None, params=None):
-    pair_results = self.register_pairs(register_msims=register_msims, register_indices=register_indices, params=params)
+def register(self, register_msims=None, params=None):
+    pair_results = self.register_pairs(register_msims=register_msims, params=params)
     self.save_pair_results(pair_results['pair_mappings'], metrics=pair_results['metrics'])
-    results = self.register_global(self.pair_msims, register_indices=register_indices, params=params)
+    results = self.register_global(self.pair_msims, params=params)
     self.save_group_pair_mappings()
     self.save_mappings(results['mappings'])
     self.save_metrics(results['metrics'])

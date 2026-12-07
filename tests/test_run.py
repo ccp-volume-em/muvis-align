@@ -191,7 +191,7 @@ def test_init_progress_resumes_a_registration_of_the_same_files_only(tmp_path, g
 
     reg, operation_params = registration()
     reg.preprocess(reg.msims)
-    reg.register(reg.register_msims, reg.register_indices,
+    reg.register(reg.register_msims,
                  params=dict(operation_params['registration'], method='phase_correlation'))
     output_filename = operation_to_past_participle(operation_params['registration']['operation'])
 

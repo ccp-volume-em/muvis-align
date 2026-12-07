@@ -37,9 +37,9 @@ from muvis_align.image.util import extract_sims_from_fused
 reg = MVSRegistration(operation='register', input_path='data/S000/*.zarr', output_path='../output/')
 reg.init_data()                                  # read metadata: positions, scales, rotations
 msims = reg.msims                                # multiscale spatial images, one per source (lazy)
-register_msims, reg_indices, _ = reg.preprocess(msims)   # kwargs: scale, normalisation, gaussian_sigma, ...
+register_msims, _ = reg.preprocess(msims)   # kwargs: scale, normalisation, gaussian_sigma, ...
 
-results = reg.register(register_msims=register_msims, register_indices=reg_indices, params={
+results = reg.register(register_msims=register_msims, params={
     'pairing': 'orthogonal', 'transform_type': 'rigid', 'method': 'sift',
     'gaussian_sigma': 2, 'normalisation': True, 'max_keypoints': 5000,
 })

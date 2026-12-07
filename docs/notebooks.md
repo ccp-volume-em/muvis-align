@@ -42,7 +42,7 @@ reg = MVSRegistration(operation='register',
 
 # Load and preprocess
 sims = reg.init_data()
-reg_sims, reg_indices, _ = reg.preprocess(sims, normalisation='global')
+reg_sims, _ = reg.preprocess(sims, normalisation='global')
 
 # Configure and run registration
 register_params = {
@@ -53,7 +53,7 @@ register_params = {
     # ... more parameters
 }
 
-results = reg.register(sims, reg_sims, reg_indices, register_params)
+results = reg.register(reg_sims, register_params)
 
 # Fuse registered images
 fusion_params = {'method': 'average'}
@@ -87,7 +87,7 @@ reg = MVSRegistration(operation='register',
                       output_path='../../output/', 
                       ui='mpl')
 sims = reg.init_data()
-reg_sims, reg_indices, _ = reg.preprocess(sims)
+reg_sims, _ = reg.preprocess(sims)
 
 register_params = {
     'pairing': 'orthogonal',
@@ -101,7 +101,7 @@ register_params = {
     'ransac_iterations': 3,
 }
 
-results = reg.register(sims, reg_sims, reg_indices, register_params)
+results = reg.register(reg_sims, register_params)
 
 # Report quality metrics
 qualities = {key: value.item() for key, value in results['registration_qualities'].items()}
@@ -136,7 +136,7 @@ reg = MVSRegistration(operation='register',
                       ui='mpl', 
                       debug=True)
 sims = reg.init_data()
-norm_sims, _, _ = reg.preprocess(sims)
+norm_sims, _ = reg.preprocess(sims)
 
 # Get and visualize overlap
 overlap1, overlap2, _ = get_overlap_images(norm_sims[0], norm_sims[1], 
@@ -194,7 +194,7 @@ reg = MVSRegistration(operation='register',
                       ui='mpl', 
                       debug=True)
 sims = reg.init_data()
-norm_sims, _, _ = reg.preprocess(sims)
+norm_sims, _ = reg.preprocess(sims)
 
 # Get overlap with metrics
 overlap1, overlap2, sims_pixel_space = get_overlap_images(norm_sims[0], norm_sims[1], 
@@ -244,7 +244,7 @@ reg = MVSRegistration(input_path=input_path,
                       debug=True)
 reg.file_labels = ['S000_000_000', 'S001_000_001']
 sims = reg.init_data()
-norm_sims, _, _ = reg.preprocess(sims)
+norm_sims, _ = reg.preprocess(sims)
 
 # Visualize overlap
 overlap1, overlap2, sims_pixel_space = get_overlap_images(norm_sims[0], norm_sims[1], 
@@ -288,7 +288,7 @@ register_params = {
     'n_parallel_pairwise_regs': 1,
 }
 
-results = reg.register(sims, reg_sims, reg_indices, register_params)
+results = reg.register(reg_sims, register_params)
 
 # Access metrics
 pair_metrics = results['metrics']
@@ -331,9 +331,7 @@ pair_metrics = pairwise_results['metrics']
 
 # Step 2: Global registration (with optional quality filtering)
 register_params['post_registration_quality_threshold'] = 0.7
-global_results = reg.register_global(sims, msims_reg, 
-                                    register_indices=reg_indices,
-                                    params=register_params)
+global_results = reg.register_global(msims_reg, params=register_params)
 
 # Step 3: Inspect and save
 transforms = global_results['transforms']

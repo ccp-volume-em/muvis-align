@@ -1172,13 +1172,6 @@ def gaussian_filter_image(image, sigma, is_3d=False):
     return new_image
 
 
-def calc_images_median(images):
-    out_image = np.zeros(shape=images[0].shape, dtype=images[0].dtype)
-    median_image = np.median(images, 0, out_image)
-    return median_image
-
-
-
 def get_image_quantile(image: np.ndarray, quantile: float, axis=None) -> float:
     # materialised first (only ever a small level) so dask's own quantile is never used: some versions pass
     # numpy's removed interpolation= kwarg
@@ -1218,15 +1211,6 @@ def norm_image_variance2(image0, is_3d=False):
         normimage = np.dstack([normimage, alpha])
     return normimage
 
-
-
-def filter_noise_images(images):
-    dtype = images[0].dtype
-    maxval = 2 ** (8 * dtype.itemsize) - 1
-    image_vars = [np.asarray(np.std(image)).item() for image in images]
-    threshold, mask0 = cv.threshold(np.array(image_vars).astype(dtype), 0, maxval, cv.THRESH_OTSU)
-    mask = [flag.item() for flag in mask0.astype(bool)]
-    return int(threshold), mask
 
 
 def invert_data(data):
@@ -1322,24 +1306,6 @@ def group_sims_by_z(sims, positions=None):
     if len(grouped_sims) == 0:
         grouped_sims = [list(range(len(sims)))]
     return grouped_sims
-
-
-def calc_foreground_map(items):
-    # sims or msims (each msim's scale0 sim is used): pixel data, a median-image comparison across all sources
-    sims = sims_from_sims_or_msims(items)
-    if len(sims) <= 2:
-        return [True] * len(sims)
-    sims = [sim.squeeze().astype(np.float32) for sim in sims]
-    median_image = calc_images_median(sims).astype(np.float32)
-    difs = [np.mean(np.abs(sim - median_image), (0, 1)) for sim in sims]
-    # or use stddev instead of mean?
-    threshold = np.mean(difs, 0)
-    #threshold, _ = cv.threshold(np.array(difs).astype(np.uint16), 0, 1, cv.THRESH_OTSU)
-    #threshold, foregrounds = filter_noise_images(channel_images)
-    map = (difs > threshold)
-    if np.all(map == False):
-        return [True] * len(sims)
-    return map
 
 
 def sim_with_data(sim, data, transform_key):

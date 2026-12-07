@@ -67,7 +67,6 @@ def test_reset_clears_registration_state():
     assert registration.register_msims is None
     assert registration.sources == []
     assert registration.metrics == {}
-    assert registration.register_indices is None
     assert registration._scaled_msims == {}
 
 
@@ -194,7 +193,7 @@ def test_preprocess_sets_modified_flag_for_enabled_steps(kwargs, expected_modifi
     registration.source_transform_key = "source_metadata"
     msims = _make_msims()
 
-    _, _, modified = registration.preprocess(msims, **kwargs)
+    _, modified = registration.preprocess(msims, **kwargs)
 
     assert modified is expected_modified
 
@@ -218,8 +217,8 @@ def _flatfield_registration(z_positions):
     model = flatfield.calc_flatfield_model(get_msim_dims(msims[0]), [0.5], [light])
     model_calls = []
 
-    def stub_model(model_msims, quantiles, foreground_map=None):
-        model_calls.append((len(model_msims), tuple(quantiles), foreground_map))
+    def stub_model(model_msims, quantiles):
+        model_calls.append((len(model_msims), tuple(quantiles)))
         return model
 
     patches = (patch.object(mvs_registration_module, "calc_msims_flatfield_model", stub_model),
@@ -250,8 +249,8 @@ def test_the_view_computes_a_sections_flatfield_model_from_its_own_tiles_only():
     assert pending == [True, True, False]
     assert [phase["desc"] for phase in phases] == ["Flat-field model"]
     assert viewed is model and viewed_again is model
-    assert calls_after_view == [(1, (0.5,), None)]
-    assert model_calls == [(1, (0.5,), None), (2, (0.5,), None)]
+    assert calls_after_view == [(1, (0.5,))]
+    assert model_calls == [(1, (0.5,)), (2, (0.5,))]
     for msim, fuse_msim in zip(msims, fuse_msims):
         expected = get_msim_image0(apply_msim_flatfield_model(msim, model))
         np.testing.assert_array_equal(np.asarray(get_msim_image0(fuse_msim)), np.asarray(expected))
@@ -273,7 +272,7 @@ def test_flatfield_models_are_per_input_group_and_field_of_view():
         corrected = registration.flatfield_corrected_msims(msims, {"flatfield_quantiles": "0.5"})
 
     assert groups == [[0, 1], [2], [3, 4]]
-    assert model_calls == [(2, (0.5,), None), (2, (0.5,), None)]
+    assert model_calls == [(2, (0.5,)), (2, (0.5,))]
     assert corrected[2] is msims[2]
     for index in (0, 1, 3, 4):
         np.testing.assert_array_equal(np.asarray(get_msim_image0(corrected[index])),
@@ -281,32 +280,26 @@ def test_flatfield_models_are_per_input_group_and_field_of_view():
 
 
 def test_fusion_flatfield_corrects_every_source_with_the_pre_processing_model():
-    # a foreground-filtered source is left out of registration, never out of fusion; only the flat-field applies
-    import muvis_align.MVSRegistration as mvs_registration_module
+    # fusion applies only the flat-field, with the model pre-processing computed
     from muvis_align.image import flatfield
 
     registration, msims, model_calls, patches, model = _flatfield_registration([0, 0, 0])
-    params = {"flatfield_quantiles": "0.5", "filter_foreground": True, "gaussian_sigma": 2, "normalisation": "global"}
-    with patches[0], patches[1], patches[2], \
-            patch.object(mvs_registration_module, "calc_foreground_map", lambda items: [True, False, True]):
-        # with foreground filtering the view gets no model of its own: its tile selection needs every tile
-        viewed_before = registration.flatfield_model(0, params)
-        calls_before = list(model_calls)
-        registered_msims, _, _ = registration.preprocess(msims, **params)
+    params = {"flatfield_quantiles": "0.5", "gaussian_sigma": 2, "normalisation": "global"}
+    with patches[0], patches[1], patches[2]:
+        registered_msims, _ = registration.preprocess(msims, **params)
         view_models = registration.flatfield_models(params)
         fuse_msims = registration.flatfield_corrected_msims(msims, params)
         unchanged = registration.flatfield_corrected_msims(msims, {**params, "flatfield_quantiles": ""})
         registration.flatfield_corrected_msims(msims, {**params, "flatfield_quantiles": "0.9"})
 
-    assert viewed_before is None and calls_before == []
     assert view_models == [model] * 3
-    assert len(registered_msims) == 2 and len(fuse_msims) == 3
+    assert len(registered_msims) == 3 and len(fuse_msims) == 3
     for msim, fuse_msim in zip(msims, fuse_msims):
         expected = flatfield.apply_msim_flatfield_model(msim, model)
         np.testing.assert_array_equal(np.asarray(get_msim_image0(fuse_msim)), np.asarray(get_msim_image0(expected)))
     assert unchanged is msims
     # pre-processing's model reused for the same settings, computed again for other quantiles
-    assert model_calls == [(3, (0.5,), [True, False, True]), (3, (0.9,), [True, False, True])]
+    assert model_calls == [(3, (0.5,)), (3, (0.9,))]
 
 
 def _half_size_msims(msims, sources, scale, bin_shortfall=False):
@@ -334,9 +327,8 @@ def test_preprocessing_two_sources_gives_their_pixels_of_a_full_run(params):
         # nothing the pair path computed reused: the full run makes its own models and stats
         registration._flatfield_key = None
         registration._global_normalise_stats.clear()
-        full_msims, _, _ = registration.preprocess(msims, **params)
+        full_msims, _ = registration.preprocess(msims, **params)
 
-    assert not registration.needs_full_preprocess(params)
     if params.get("normalisation") == "global":
         assert sorted(group for _, group in registration._global_normalise_stats) == [0, 1]
     for index, pair_msim in zip(pair, pair_msims):
@@ -354,7 +346,6 @@ def test_register_msims_are_current_only_for_the_settings_they_were_made_with():
     assert registration.register_msims_current({"scale": None, "gaussian_sigma": 0, "normalisation": False})
     assert not registration.register_msims_current({"scale": "2"})
     assert not registration.register_msims_current({"normalisation": "single"})
-    assert registration.needs_full_preprocess({"filter_foreground": True})
 
 
 def test_gaussian_sigma_is_in_pixels_at_the_finest_pixel_size():
@@ -389,7 +380,7 @@ def test_preprocess_reports_an_option_it_does_not_recognise(caplog):
     msims = _make_msims()
 
     with caplog.at_level(logging.WARNING):
-        _, _, modified = registration.preprocess(msims, params={"scale": 8}, typo=1)
+        _, modified = registration.preprocess(msims, params={"scale": 8}, typo=1)
 
     assert modified is False
     assert 'unknown pre-processing option' in caplog.text
@@ -407,7 +398,7 @@ def test_preprocess_applies_scale_via_select_msim_subpyramid():
     with patch(
         "muvis_align.MVSRegistration.select_msim_subpyramid_at_scale", return_value=msims,
     ) as select_msim_subpyramid_at_scale:
-        _, _, modified = registration.preprocess(msims, scale=2)
+        _, modified = registration.preprocess(msims, scale=2)
 
     assert modified is True
     select_msim_subpyramid_at_scale.assert_called_once_with(msims, registration.sources, 2, bin_shortfall=True)
@@ -941,33 +932,6 @@ def test_register_global_resolves_with_the_named_groupwise_method_and_reports_me
         (reg.filenames[keys[0]], reg.filenames[keys[1]]): value for keys, value in expected.items()}
     assert list(results['metrics']['summary']) == [reg.reg_transform_key]
     assert all(list(pair) == [reg.reg_transform_key] for pair in results['metrics']['pairs'].values())
-
-
-@pytest.mark.parametrize('pairing', ['', 'orthogonal'], ids=['candidates', 'orthogonal'])
-def test_register_with_a_source_filtered_out_saves_pairs_under_their_own_filenames(tmp_path, pairing):
-    """Pairs are registered on the retained sources, numbered from 0: the saved pair results and metrics must name
-    the sources by their own index, as foreground filtering drops sources before them. Orthogonal pairs are found
-    over every source, so only those between retained ones are registered."""
-    import json
-    from muvis_align.util import import_csv, import_json
-
-    reg = prepared_registration(S000_TILES, tmp_path)
-    retained = [1, 2, 3]
-    params = {'method': 'phase_correlation', 'pairing': pairing, 'transform_type': 'translation', 'metrics': ['ncc']}
-    reg.register([reg.register_msims[index] for index in retained], np.array(retained), params)
-
-    expected = {json.dumps([reg.filenames[retained[edge[0]]], reg.filenames[retained[edge[1]]]])
-                for edge in reg.pairs_graph.edges()}
-    assert expected
-    pair_mappings = import_json(reg.output + 'pair_mappings.json')
-    assert set(pair_mappings) == expected
-    assert all('quality' in entry for entry in pair_mappings.values())
-    saved_pairs = {json.dumps([row['filename1'], row['filename2']]) for row in import_csv(reg.output + 'metrics.csv')}
-    assert saved_pairs and saved_pairs <= expected
-    assert set(reg.metrics['pairs']) <= {tuple(retained[node] for node in edge) for edge in reg.pairs_graph.edges()}
-    if pairing == 'orthogonal':
-        # the 2x2 grid's orthogonal pairs (0, 1), (0, 2), (1, 3), (2, 3), without source 0's
-        assert {tuple(sorted(retained[node] for node in edge)) for edge in reg.pairs_graph.edges()} == {(1, 3), (2, 3)}
 
 
 def test_a_cancel_stops_building_sources_without_building_the_rest():

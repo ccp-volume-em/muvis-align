@@ -193,9 +193,6 @@ class Interface:
             if 'tile_size' in fusion_params:
                 # the block size's name in projects saved before; written back as block_size
                 fusion_params.setdefault('block_size', fusion_params.pop('tile_size'))
-            # left out of the plugin: it drops the wrong tiles, and passed on it would filter unseen
-            if (project_params.get('pre_processing') or {}).pop('filter_foreground', False):
-                logging.warning('Foreground filtering is not available in the plugin: left out')
             unknown_params = get_unknown_params(self.template, project_params)
             if unknown_params:
                 # still written back unchanged, as scripted runs may read them (e.g. extra_metadata)
@@ -795,7 +792,7 @@ class Interface:
     def run_pre_processing(self, progress_factory=None, full_pyramid=False):
         params_features = self.params['pre_processing']
         # the msim build gets bar room only when pending, weighted by its cost: it dominates unless a step
-        # computes over the data (flat-field, normalisation, foreground)
+        # computes over the data (flat-field, normalisation)
         build_weight = 2 if self.reg.has_eager_pre_processing(params_features) else 8
         # registration reads the finest level and the preview the coarsest; convert writes every level
         ends_only = not full_pyramid
@@ -816,7 +813,7 @@ class Interface:
                     return self.reg.preprocess(msims, progress_factory=worker_factory,
                                                **params_features)
 
-            _, _, modified = self._run_off_thread(preprocess, progress_factory)
+            _, modified = self._run_off_thread(preprocess, progress_factory)
         self.pre_processing_performed = modified
         return True
 
@@ -1078,10 +1075,7 @@ class Interface:
             transforms = [np.asarray(props['transform'], dtype=float) for props in reg.source_geometry(transform_key)[1]]
         readers, label = None, 'Overview'
         if show_preprocessed and reg.register_msims is not None:
-            # a source pre-processing dropped (filter_foreground) is left out, not shown raw
-            readers = [None] * len(reg.sources)
-            for index, msim in zip(reg.register_indices, reg.register_msims):
-                readers[index] = MsimLevels(msim)
+            readers = [MsimLevels(msim) for msim in reg.register_msims]
             label = 'Pre-processed overview'
         else:
             pre_processing = self.params.get('pre_processing', {})
@@ -1337,11 +1331,7 @@ class Interface:
              Timer('_create_napari_data: copy_transforms_to_msims', verbose=self._timing_verbose()):
             # before registration there is nothing to copy, and reading self.reg.msims would force their build
             if show_preprocessed and writes_transforms:
-                transform_msims = self.reg.msims
-                if self.reg.register_indices is not None:
-                    # pre-processing may drop sources (filter_foreground): pair each with its own source
-                    transform_msims = [self.reg.msims[index] for index in self.reg.register_indices]
-                copy_transforms_to_msims(transform_msims, msims, transform_key)
+                copy_transforms_to_msims(self.reg.msims, msims, transform_key)
             if pbar is not None:
                 pbar.update(1)
         # chunksize is left to fuse(), which derives it after its own z promotion; no step count, as
@@ -1354,8 +1344,7 @@ class Interface:
                                           transform_key=transform_key,
                                           fusion_method=fusion_method,
                                           dimension=self.params['input_output']['registration_dimension'],
-                                          extra_metadata=self.extra_metadata,
-                                          source_indices=self.reg.register_indices if show_preprocessed else None)
+                                          extra_metadata=self.extra_metadata)
         # from a sample of the sources, as the overview: the fused coarsest level is too costly to compute for many
         ranges, levels = sample_contrast_limits([MsimLevels(msim) for msim in msims])
         dtype_limits = get_dtype_contrast_limits(get_msim_image0(fused_msim).dtype)
@@ -1616,11 +1605,6 @@ class Interface:
         index2 = self.reg.file_labels.index(label2)
 
         pre_processing_params = self.params['pre_processing']
-        # only the pair is pre-processed, unless a step needs every source; that gets its own bar, before this one
-        if (not self.reg.register_msims_current(pre_processing_params)
-                and self.reg.needs_full_preprocess(pre_processing_params)):
-            if not self.run_pre_processing(progress_factory=progress_factory):
-                return None
 
         with self._operation_progress('Preview registration', progress_factory, phases=2) as factory:
             def register_preview(worker_factory):
@@ -1850,7 +1834,6 @@ class Interface:
                 with NapariDaskProgress(progress_class=worker_factory, desc='Global registration'), \
                         Timer('global registration', verbose=self._timing_verbose()):
                     return self.reg.register_global(self.reg.pair_msims,
-                                                    register_indices=self.reg.register_indices,
                                                     params=self.params['registration']
                                                     | {'metrics': self.metrics_methods},
                                                     progress_factory=worker_factory)
@@ -2098,9 +2081,8 @@ class Interface:
         if not self.run_pre_processing(full_pyramid=True):
             return False
         msims = self.reg.register_msims
-        # foreground filtering may drop sources, so labels/positions follow register_indices
-        labels = [get_filetitle(self.reg.filenames[index]) for index in self.reg.register_indices]
-        positions = [self.reg.positions[index] for index in self.reg.register_indices]
+        labels = [get_filetitle(filename) for filename in self.reg.filenames]
+        positions = self.reg.positions
         with self._operation_progress('Converting') as progress_factory, \
              Timer('convert', verbose=self._timing_verbose()):
             # not fuse(): it would build one shared canvas; each source keeps its native levels

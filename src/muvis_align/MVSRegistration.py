@@ -41,8 +41,7 @@ from muvis_align.image.source_helper import create_image_source, get_missing_met
 from muvis_align.image.util import *
 from muvis_align.fusion_blocks import (export_levels, fuse_levels_to_ome_zarr, level_blocks, off_grid_sections,
                                       source_bounds, written_voxels)
-from muvis_align.metrics import (calc_pair_metrics, calc_global_metrics, create_metric_methods, quality_to_scalar,
-                                 remap_pair_metrics)
+from muvis_align.metrics import calc_pair_metrics, calc_global_metrics, create_metric_methods, quality_to_scalar
 from muvis_align.robust_resolution import ROBUST_LINEAR, default_robust_rounds, find_reference_view
 from muvis_align.split_registration import (SPLIT, channel_groups, group_label, register_groups, split_groups,
                                             within_group_pairs)
@@ -220,10 +219,9 @@ class MVSRegistration:
     def has_eager_pre_processing(params):
         """Whether pre-processing will compute over the image data, rather than only rebuild the graph.
 
-        Scaling and Gaussian filtering are lazy; flat-field, normalisation and foreground filtering read every source.
+        Scaling and Gaussian filtering are lazy; flat-field and normalisation read every source.
         """
-        return bool(params.get('flatfield_quantiles') or params.get('filter_foreground')
-                    or normalisation_enabled(params.get('normalisation')))
+        return bool(params.get('flatfield_quantiles') or normalisation_enabled(params.get('normalisation')))
 
     def ensure_msims(self, progress_factory=None, target_scale=None, weight=1, ends_only=False):
         """The lazy build the msims property triggers, callable ahead of time to report its progress.
@@ -361,7 +359,6 @@ class MVSRegistration:
         self.missing_metadata_summary = ''
         self.metrics = {}
         self.group_pairs = {}
-        self.register_indices = None
         # per source index, for fusion and the view as well as registration
         self._flatfield_key = None
         self._flatfield_models = {}
@@ -527,7 +524,7 @@ class MVSRegistration:
 
         with Timer('pre-process', verbose=self.logging_time):
             self.preprocess(msims, **self.preprocess_params)
-            register_msims, register_indices = self.register_msims, self.register_indices
+            register_msims = self.register_msims
 
         self.init_progress(output_filename, output_format)
 
@@ -559,7 +556,7 @@ class MVSRegistration:
         if not self.is_global_registered() or self.overwrite:
             if 'register' in operation:
                 with Timer('register', verbose=self.logging_time):
-                    results = self.register(register_msims, register_indices, self.register_params)
+                    results = self.register(register_msims, self.register_params)
                 reg_result = results['reg_result']
                 mappings = results['mappings']
                 metrics = results['metrics']
@@ -1072,7 +1069,7 @@ class MVSRegistration:
         return min_dists, has_overlaps
 
     def preprocess(self, msims, scale=None,
-                   flatfield_quantiles=None, normalisation=None, gaussian_sigma=None, filter_foreground=False,
+                   flatfield_quantiles=None, normalisation=None, gaussian_sigma=None,
                    progress_factory=None,
                    **kwargs):
         if kwargs:
@@ -1084,16 +1081,13 @@ class MVSRegistration:
         # a factor, as a number or the text of a text field, or a pixel size with its unit ('10um')
         scale = parse_scale(scale, default=None)
         params = {'scale': scale, 'flatfield_quantiles': flatfield_quantiles, 'normalisation': normalisation,
-                  'gaussian_sigma': gaussian_sigma, 'filter_foreground': filter_foreground}
+                  'gaussian_sigma': gaussian_sigma}
         settings = self.preprocess_settings(params)
 
         def count_progress_steps():
             n_steps = 0
             if scale and scale != 1:
                 n_steps += 1
-            if filter_foreground:
-                # foreground map + final foreground filtering
-                n_steps += 2
             if flatfield_quantiles:
                 n_steps += 1
             if gaussian_sigma:
@@ -1110,7 +1104,6 @@ class MVSRegistration:
 
         with progress_context as pbar:
             modified = False
-            source_indices = range(len(msims))
 
             if scale and scale != 1:
                 # native levels where the pyramid reaches the scale, binned down to it where it does not
@@ -1118,18 +1111,10 @@ class MVSRegistration:
                 modified = True
                 update_progress()
 
-            if filter_foreground:
-                foreground_map = calc_foreground_map(msims)
-                modified = True
-                update_progress()
-            else:
-                foreground_map = None
-
             if flatfield_quantiles:
                 logging.info('Flat-field correction...')
-                flatfield_params = {'flatfield_quantiles': flatfield_quantiles, 'scale': scale,
-                                    'filter_foreground': filter_foreground}
-                self.flatfield_models(flatfield_params, msims=msims, foreground_map=foreground_map)
+                flatfield_params = {'flatfield_quantiles': flatfield_quantiles, 'scale': scale}
+                self.flatfield_models(flatfield_params, msims=msims)
                 msims = self.flatfield_corrected_msims(msims, flatfield_params)
                 modified = True
                 update_progress()
@@ -1148,10 +1133,10 @@ class MVSRegistration:
                     logging.info('Normalising (individual)...')
                 if use_global:
                     groups = self.source_groups()
-                    msims_of = dict(zip(source_indices, msims))
+                    msims_of = dict(enumerate(msims))
                     group_stats = {group: self._global_normalise_stat(group, params, msims_of)
                                    for group in set(groups)}
-                    norm_stats, norm_dtypes = zip(*(group_stats[groups[index]] for index in source_indices))
+                    norm_stats, norm_dtypes = zip(*(group_stats[group] for group in groups))
                 else:
                     norm_stats, norm_dtype = calc_normalise_stats(msims, use_global=False)
                     norm_dtypes = [norm_dtype] * len(msims)
@@ -1159,32 +1144,14 @@ class MVSRegistration:
                 modified = True
                 update_progress()
 
-            if filter_foreground:
-                logging.info('Filtering foreground images...')
-                # tile_vars = np.array([np.asarray(np.std(sim)).item() for sim in sims])
-                # threshold1 = np.mean(tile_vars)
-                # threshold2 = np.median(tile_vars)
-                # threshold3, _ = cv.threshold(np.array(tile_vars).astype(np.uint16), 0, 1, cv.THRESH_OTSU)
-                # threshold = min(threshold1, threshold2, threshold3)
-                # foregrounds = (tile_vars >= threshold)
-                new_msims = [msim for msim, is_foreground in zip(msims, foreground_map) if is_foreground]
-                logging.info(f'Foreground images: {len(new_msims)} / {len(msims)}')
-                indices = np.where(foreground_map)[0]
-                msims = new_msims
-                modified = True
-                update_progress()
-            else:
-                indices = range(len(msims))
-
         self.register_msims = msims
-        self.register_indices = indices
         self.preprocessed_settings = settings
-        return msims, indices, modified
+        return msims, modified
 
     @staticmethod
     def preprocess_settings(params):
         """Pre-processing params, parsed: equal for settings that give the same pixels, however they were written."""
-        quantiles, scale, filter_foreground = MVSRegistration.flatfield_settings(params)
+        quantiles, scale = MVSRegistration.flatfield_settings(params)
         normalisation = params.get('normalisation')
         if normalisation_enabled(normalisation):
             normalisation = 'global' if 'global' in str(normalisation).lower() else 'individual'
@@ -1192,15 +1159,11 @@ class MVSRegistration:
             normalisation = None
         gaussian_sigma = params.get('gaussian_sigma')
         return (quantiles, scale if scale != 1 else None, normalisation,
-                float(gaussian_sigma) if gaussian_sigma else None, filter_foreground)
+                float(gaussian_sigma) if gaussian_sigma else None)
 
     def register_msims_current(self, params):
         """Whether register_msims were made with these pre-processing settings."""
         return self.register_msims is not None and self.preprocessed_settings == self.preprocess_settings(params)
-
-    def needs_full_preprocess(self, params):
-        """Whether preprocess_sources() cannot give these settings' result: it needs every source."""
-        return self.preprocess_settings(params)[4]
 
     def _global_normalise_stat(self, group, params, msims_of=None):
         """Group `group`'s global normalisation (mean, stddev) and dtype at these settings, over its sources as
@@ -1217,10 +1180,9 @@ class MVSRegistration:
         return self._global_normalise_stats[key]
 
     def preprocess_sources(self, indices, params):
-        """Sources `indices` pre-processed as preprocess() makes them, reading no other source's pixels; only where
-        needs_full_preprocess() is False."""
+        """Sources `indices` pre-processed as preprocess() makes them, reading no other source's pixels."""
         settings = self.preprocess_settings(params)
-        quantiles, scale, normalisation, gaussian_sigma, _ = settings
+        quantiles, scale, normalisation, gaussian_sigma = settings
         msims = self.scaled_source_msims(indices, scale)
         if quantiles:
             models = [self.flatfield_model(index, params) for index in indices]
@@ -1260,14 +1222,13 @@ class MVSRegistration:
 
     @staticmethod
     def flatfield_settings(params):
-        """(quantiles, scale, filter_foreground) of pre-processing params, parsed: what a flat-field model depends on."""
+        """(quantiles, scale) of pre-processing params, parsed: what a flat-field model depends on."""
         quantiles = params.get('flatfield_quantiles')
         if isinstance(quantiles, str):
             quantiles = [quantile for quantile in quantiles.split(',') if quantile.strip()]
         if not isinstance(quantiles, (list, tuple)):
             quantiles = [quantiles] if quantiles else []
-        return (tuple(float(quantile) for quantile in quantiles), parse_scale(params.get('scale'), default=None),
-                bool(params.get('filter_foreground')))
+        return tuple(float(quantile) for quantile in quantiles), parse_scale(params.get('scale'), default=None)
 
     def source_groups(self):
         """Each source's pre-processing group: the input path item it came from (one item: a single group)."""
@@ -1296,16 +1257,13 @@ class MVSRegistration:
                                            for index in indices}
         return self._flatfield_group_index
 
-    def _calc_flatfield_groups(self, groups, settings, msims=None, foreground_map=None):
+    def _calc_flatfield_groups(self, groups, settings, msims=None):
         """Models of flat-field `groups`, from `msims` (every source at the pre-processing scale) or their own tiles
         built at that scale as pre-processing builds them; None for a group of too few images."""
-        quantiles, scale, filter_foreground = settings
+        quantiles, scale = settings
         indices = [index for group in groups for index in self._flatfield_groups[group]]
         if msims is None:
             msims = dict(zip(indices, self.scaled_source_msims(indices, scale)))
-        if filter_foreground and foreground_map is None:
-            # the tiles kept out of the quantiles are chosen over every source: groups are then computed all at once
-            foreground_map = calc_foreground_map([msims[index] for index in range(len(self.sources))])
         for group in groups:
             group_indices = self._flatfield_groups[group]
             if len(group_indices) < flatfield_min_images:
@@ -1315,24 +1273,21 @@ class MVSRegistration:
                 self._flatfield_models[group] = None
             else:
                 self._flatfield_models[group] = calc_msims_flatfield_model(
-                    [msims[index] for index in group_indices], quantiles,
-                    foreground_map=[foreground_map[index] for index in group_indices] if foreground_map is not None
-                    else None)
+                    [msims[index] for index in group_indices], quantiles)
 
     def flatfield_model(self, index, params):
         """Source `index`'s flat-field model, its group's computed from that group's tiles alone when first asked:
-        None without quantiles or for too few images, and with foreground filtering until flatfield_models() has
-        computed every group."""
+        None without quantiles or for too few images."""
         settings = self.flatfield_settings(params)
         if not settings[0]:
             return None
         with self._flatfield_lock:
             group = self._flatfield_group_of(settings)[index]
-            if group not in self._flatfield_models and not settings[2]:
+            if group not in self._flatfield_models:
                 self._calc_flatfield_groups([group], settings)
             return self._flatfield_models.get(group)
 
-    def flatfield_models(self, params, msims=None, foreground_map=None, progress_factory=None):
+    def flatfield_models(self, params, msims=None, progress_factory=None):
         """Every source's flat-field model (None without quantiles), the sections not computed yet computed together,
         as a progress phase: from `msims` (every source at the pre-processing scale) if given, else from their tiles."""
         settings = self.flatfield_settings(params)
@@ -1340,13 +1295,13 @@ class MVSRegistration:
             return None
         with self._flatfield_lock:
             group_of = self._flatfield_group_of(settings)
-            missing = self._missing_flatfield_groups(settings)
+            missing = self._missing_flatfield_groups()
             if missing:
                 logging.info(f'Flat-field model of {len(missing)} group(s)...')
                 if msims is not None:
                     msims = dict(enumerate(msims))
                 with progress_phase(progress_factory, total=1, desc='Flat-field model') as pbar:
-                    self._calc_flatfield_groups(missing, settings, msims, foreground_map)
+                    self._calc_flatfield_groups(missing, settings, msims)
                     if pbar is not None:
                         pbar.update(1)
             return [self._flatfield_models[group_of[index]] for index in range(len(self.sources))]
@@ -1358,12 +1313,10 @@ class MVSRegistration:
             return False
         with self._flatfield_lock:
             self._flatfield_group_of(settings)
-            return bool(self._missing_flatfield_groups(settings))
+            return bool(self._missing_flatfield_groups())
 
-    def _missing_flatfield_groups(self, settings):
-        missing = [group for group in range(len(self._flatfield_groups)) if group not in self._flatfield_models]
-        # foreground filtering chooses its tiles over every source, so all groups are computed together
-        return list(range(len(self._flatfield_groups))) if missing and settings[2] else missing
+    def _missing_flatfield_groups(self):
+        return [group for group in range(len(self._flatfield_groups)) if group not in self._flatfield_models]
 
     def flatfield_corrected_msims(self, msims, params, progress_factory=None):
         """msims (every source, in source order) flat-field corrected by flatfield_models(); unchanged without one."""
@@ -1506,23 +1459,17 @@ class MVSRegistration:
 
         return fuse_func
 
-    def register(self, register_msims=None, register_indices=None, params=None):
-        pair_results = self.register_pairs(register_msims=register_msims, register_indices=register_indices, params=params)
+    def register(self, register_msims=None, params=None):
+        pair_results = self.register_pairs(register_msims=register_msims, params=params)
         self.save_pair_results(pair_results['pair_mappings'], metrics=pair_results['metrics'])
-        results = self.register_global(self.pair_msims, register_indices=register_indices, params=params)
+        results = self.register_global(self.pair_msims, params=params)
         self.save_group_pair_mappings()
         self.save_mappings(results['mappings'])
         self.save_metrics(results['metrics'])
         return results
 
-    def register_pairs(self, register_msims=None, register_indices=None, params=None,
-                       progress_factory=None):
+    def register_pairs(self, register_msims=None, params=None, progress_factory=None):
         logging.info('Pair registration...')
-        if register_indices is None:
-            if self.register_indices is not None:
-                register_indices = self.register_indices
-            else:
-                register_indices = range(len(self.msims))
 
         pairing = params.get('pairing', '').lower()
         n_parallel_pairwise_regs = params.get('n_parallel_pairwise_regs')
@@ -1555,8 +1502,7 @@ class MVSRegistration:
             register_msims = [map_msim_levels(msim, level_func) for msim in register_msims]
             pairs = [(index, index + 1) for index in range(len(register_msims) - 1)]
         elif 'ortho' in pairing or SPLIT in pairing:
-            # every source, never the filtered register_msims, so it matches self.positions; from metadata,
-            # as building self.msims just to read their geometry is expensive
+            # from metadata, as building self.msims just to read their geometry is expensive
             with Timer('pair registration: source geometry', verbose=self.logging_time):
                 shape_sims = [build_source_shape_sim(source, self._msim_output_order, position, transform,
                                                      self.source_transform_key, z_scale=self._msim_z_scale)
@@ -1570,10 +1516,7 @@ class MVSRegistration:
             if SPLIT in pairing:
                 # stage 1: each z-plane's (or channel's) tiles only; the groups are registered in register_global
                 pairs = within_group_pairs(pairs, self.split_groups())
-            # found over every source, but registered on the retained ones, numbered from 0
-            retained_index = {int(index): position for position, index in enumerate(register_indices)}
-            pairs = [(retained_index[index1], retained_index[index2]) for index1, index2 in pairs
-                     if index1 in retained_index and index2 in retained_index]
+            pairs = [(int(index1), int(index2)) for index1, index2 in pairs]
             logging.info(f'#pairs: {len(pairs)}')
             #for pair in pairs:
             #    print(f'{self.file_labels[pair[0]]} - {self.file_labels[pair[1]]}')
@@ -1714,15 +1657,13 @@ class MVSRegistration:
 
         release_memory('Pair registration')
         mappings = nx.get_edge_attributes(g_reg_computed, default_transform_key)
-        mappings_dict = {(register_indices[indices[0]], register_indices[indices[1]]): mapping
-                         for indices, mapping in mappings.items()}
+        mappings_dict = {(int(index1), int(index2)): mapping for (index1, index2), mapping in mappings.items()}
 
         with Timer(f'pair metrics ({g_reg_computed.number_of_edges()} pairs)', verbose=self.logging_time):
             metrics = calc_pair_metrics(msims_reg, g_reg_computed, params.get('metrics', []),
                                         self.source_transform_key, reg_channel=reg_channel_index,
                                         n_parallel_pairs=n_parallel_pairwise_regs,
                                         progress_factory=progress_factory)
-            remap_pair_metrics(metrics, register_indices)
         release_memory('Pair metrics')
 
         self.pairs_graph = g_reg_computed
@@ -1773,13 +1714,13 @@ class MVSRegistration:
                           or f'channel {group}')
         return labels
 
-    def split_group_labels(self, indices):
-        """A label per group of split_groups(indices): its sources' common label prefix (e.g. 'S000'), else its
+    def split_group_labels(self):
+        """A label per group of split_groups(): its sources' common label prefix (e.g. 'S000'), else its
         z-position or channel."""
-        groups = self.split_groups(indices)
+        groups = self.split_groups()
         labels = []
         for group in range(max(groups) + 1):
-            members = [index for index, member_group in zip(indices, groups) if member_group == group]
+            members = [index for index, member_group in enumerate(groups) if member_group == group]
             label = group_label([self.file_labels[index] for index in members])
             if not label:
                 channel = (self.sources[members[0]].get_channels() or [{}])[0].get('label')
@@ -1788,7 +1729,7 @@ class MVSRegistration:
             labels.append(label)
         return labels
 
-    def _register_split_groups(self, pair_msims, transforms, register_indices, params, progress_factory=None):
+    def _register_split_groups(self, pair_msims, transforms, params, progress_factory=None):
         method, pairwise_reg_func, pairwise_reg_func_kwargs = self.create_registration_method(
             msi_utils.get_sim_from_msim(pair_msims[0], scale='scale0'), params=params)
         transform_type = params.get('transform_type', 'rigid')
@@ -1798,11 +1739,11 @@ class MVSRegistration:
         with progress_phase(progress_factory, total=1, desc='Registering z-planes / channels'), \
                 Timer('split: register groups', verbose=self.logging_time):
             transforms, group_graph = register_groups(
-                pair_msims, transforms, self.split_groups(list(register_indices)), self.source_transform_key,
+                pair_msims, transforms, self.split_groups(), self.source_transform_key,
                 pairwise_reg_func, pairwise_reg_func_kwargs, resolution_method=resolution_method,
                 resolution_kwargs={'transform': transform_type}, binning=binning,
                 metric_funcs=create_metric_methods(params['metrics'], pair_msims[0]) if params.get('metrics') else None)
-        labels = self.split_group_labels(list(register_indices))
+        labels = self.split_group_labels()
         self.group_pairs = {}
         for group1, group2 in group_graph.edges:
             data = group_graph.edges[group1, group2]
@@ -1815,21 +1756,13 @@ class MVSRegistration:
             self.group_pairs[(labels[group1], labels[group2])] = entry
         return transforms
 
-    def register_global(self, pair_msims, register_indices=None, params=None,
-                        pairs_graph=None, progress_factory=None):
+    def register_global(self, pair_msims, params=None, pairs_graph=None, progress_factory=None):
         logging.info('Global registration...')
-        if register_indices is None:
-            if self.register_indices is not None:
-                register_indices = self.register_indices
-            else:
-                register_indices = range(len(pair_msims))
 
         if pairs_graph is not None:
             g_reg_computed = pairs_graph
         else:
             g_reg_computed = self.pairs_graph
-
-        ndims = si_utils.get_ndim_from_sim(get_msim_image0(pair_msims[0]))
 
         groupwise_resolution_method = params.get('groupwise_resolution_method', 'global_optimization')
         transform_type = params.get('transform_type', 'affine')
@@ -1872,7 +1805,7 @@ class MVSRegistration:
                                   if resolve_graph.degree(node) == 0 and g_reg_computed.degree(node) > 0)
             if unregistered:
                 logging.warning('Global registration: no registered pair, so kept at their metadata position: '
-                                + ', '.join(str(self.file_labels[register_indices[node]]) for node in unregistered))
+                                + ', '.join(str(self.file_labels[node]) for node in unregistered))
 
         # multiview_stitcher's own search is O(nodes x edges); a reference outside a component would send that
         # component back to it, so only a connected graph gets one
@@ -1899,7 +1832,7 @@ class MVSRegistration:
             transforms_dict[iview] for iview in sorted(g_reg_computed.nodes())
         ]
         if SPLIT in params.get('pairing', '').lower():
-            transforms = self._register_split_groups(pair_msims, transforms, register_indices, params,
+            transforms = self._register_split_groups(pair_msims, transforms, params,
                                                      progress_factory=progress_factory)
 
         # the stages below take long enough on a large project to need progress of their own
@@ -1961,39 +1894,26 @@ class MVSRegistration:
         with progress_phase(progress_factory, total=len(pair_msims),
                                  desc='Storing transforms') as pbar, \
                 Timer('store transforms on sources', verbose=self.logging_time):
-            for reg_msim, index in zip(pair_msims, register_indices):
+            for index, reg_msim in enumerate(pair_msims):
                 reg_transform = msi_utils.get_transform_from_msim(reg_msim, transform_key=self.reg_transform_key)
                 set_msim_affine(self.msims[index], reg_transform, transform_key=self.reg_transform_key)
                 if pbar is not None:
                     pbar.update(1)
 
-        # set missing transforms - sources that never took part in registration (e.g. filtered out)
-        for msim in self.msims:
-            if self.reg_transform_key not in get_msim_transform_keys(msim):
-                set_msim_affine(
-                    msim,
-                    param_utils.identity_transform(ndim=ndims, t_coords=[0]),
-                    transform_key=self.reg_transform_key)
-
         mappings = reg_result['params']
-        # re-index from subset of sims
         # per timepoint index; a registration resolves its first timepoint
         edge_residuals = (groupwise_resolution_info_dict.get('edge_residuals') or {}).get(0, {})
-        residual_error_dict = {(int(register_indices[key[0]]), int(register_indices[key[1]])): float(value)
-                               for key, value in edge_residuals.items()}
+        residual_error_dict = {(int(index1), int(index2)): float(value)
+                               for (index1, index2), value in edge_residuals.items()}
         self.log_residuals(residual_error_dict)
         registration_qualities_dict = reg_result.get('pairwise_registration', {}).get('metrics', {}).get('qualities', {})
-        registration_qualities_dict = {(register_indices[key[0]], register_indices[key[1]]): value
-                                       for key, value in registration_qualities_dict.items()}
 
-        # re-index from subset of sims
-        mappings_dict = {index: mapping for index, mapping in zip(register_indices, mappings)}
+        mappings_dict = dict(enumerate(mappings))
 
         with Timer('global registration metrics', verbose=self.logging_time):
             metrics = calc_global_metrics(pair_msims, self.reg_transform_key, params.get('metrics', []), reg_result,
                                           n_parallel_pairs=n_parallel_pairwise_regs,
                                           progress_factory=progress_factory)
-            remap_pair_metrics(metrics, register_indices)
 
         self.mappings = mappings_dict
         if self.group_pairs:
@@ -2037,14 +1957,13 @@ class MVSRegistration:
         num_z_positions = len({position.get('z') for position in positions if 'z' in position})
         return z_scale, num_z_positions, num_z_positions > 1 or self.is_stack
 
-    def _warn_off_grid_sections(self, msims, transform_key, output_stack_properties, source_indices=None):
+    def _warn_off_grid_sections(self, msims, transform_key, output_stack_properties):
         sims = [msi_utils.get_sim_from_msim(msim, scale='scale0') for msim in msims]
         sdims = list(si_utils.get_spatial_dims_from_sim(sims[0]))
         off_grid = off_grid_sections(source_bounds(sims, transform_key, output_stack_properties),
                                      output_stack_properties, sdims)
         if off_grid:
-            indices = list(source_indices) if source_indices is not None else list(range(len(msims)))
-            labels = [self.file_labels[indices[index]] for index in off_grid]
+            labels = [self.file_labels[index] for index in off_grid]
             origin, spacing = output_stack_properties['origin']['z'], output_stack_properties['spacing']['z']
             logging.warning(f'{len(off_grid)} source(s) not on an output z plane ({origin:g} + n x {spacing:g}),'
                             f' so left out of the fusion: {", ".join(labels[:10])}{" ..." if len(labels) > 10 else ""}.'
@@ -2176,10 +2095,9 @@ class MVSRegistration:
     def fuse(self, msims, fusion_method=None, output_spacing=None, transform_key=None,
              dimension=None, output_filename=None,
              block_size=None, ome_version=default_ome_zarr_version, extra_metadata=None,
-             output_chunksize=None, workers=None, level_bytes=None, source_indices=None):
+             output_chunksize=None, workers=None, level_bytes=None):
         """Fuse the sources' msims into one multiscale output msim; returns (fused, whether it was written).
-        Sims are wrapped first with util.wrap_sims_as_msims. `source_indices`: each msim's source, when not all are
-        given in order, for its channel in a channel overlay.
+        Sims are wrapped first with util.wrap_sims_as_msims.
 
         output_chunksize, a chunk size per spatial dim, is used as-is; otherwise it is sized against memory.
         Written to a file, every level is fused from the sources (fusion_blocks.export_levels): with output_spacing
@@ -2222,7 +2140,7 @@ class MVSRegistration:
         if self.verbose:
             logging.info(f'Output stack: {numpy_to_native(output_stack_properties)}')
         if promote_z:
-            self._warn_off_grid_sections(msims, transform_key, output_stack_properties, source_indices)
+            self._warn_off_grid_sections(msims, transform_key, output_stack_properties)
         data_size = np.prod(list(output_stack_properties['shape'].values())) * sim0.dtype.itemsize
         # the bounding box, not what is written: see estimate_fusion_size()
         logging.info(f'Fusion output bounding box at full resolution: {print_hbytes(data_size)}')
@@ -2235,8 +2153,7 @@ class MVSRegistration:
         saving_zarr = False
         if is_channel_overlay:
             # each channel's sources fused together, onto the same grid
-            source_groups = self.channel_groups()
-            groups = [source_groups[index] for index in (source_indices or range(len(msims)))]
+            groups = self.channel_groups()
             labels = self.channel_labels(channels)
             labels = [labels[group] for group in sorted(set(groups))]
             fuse_func = self.create_fusion_method(fusion_method, sim0)

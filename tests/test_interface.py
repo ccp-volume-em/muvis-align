@@ -736,7 +736,7 @@ def test_project_path_handles_existing_and_new_projects(
     monkeypatch.setattr(interface_module, "get_unknown_params", lambda *_: [])
     monkeypatch.setattr(
         interface_module, "read_params",
-        lambda _: {"registration": {}, "pre_processing": {"filter_foreground": True, "scale": 2}}
+        lambda _: {"registration": {}, "pre_processing": {"scale": 2}}
     )
     monkeypatch.setattr(
         interface_module,
@@ -748,7 +748,6 @@ def test_project_path_handles_existing_and_new_projects(
 
     bare_interface.reset.assert_called_once_with()
     assert bare_interface.params_path == "project.yml"
-    # not in the plugin: dropped on load, so a saved True does not filter unseen
     assert bare_interface.params.get("pre_processing", {}) == ({"scale": 2} if exists else {})
     # for both: it shows the stored relative paths, which update_widgets() skips
     bare_interface.update_input_output_path.assert_called_once_with()
@@ -1418,7 +1417,6 @@ def test_run_global_registration_persists_all_results(
     bare_interface.params = {"registration": {"method": "phase"}}
     bare_interface.get_all_widgets = MagicMock(return_value={})
     bare_interface.reg.pair_msims = ["msim"]
-    bare_interface.reg.register_indices = [0]
     results = {
         "mappings": {"image-0": "mapping"},
         "metrics": {"summary": {}},
@@ -1430,7 +1428,6 @@ def test_run_global_registration_persists_all_results(
 
     assert actual is results
     _, global_kwargs = bare_interface.reg.register_global.call_args
-    assert global_kwargs["register_indices"] == [0]
     # the table's image metrics, as pair registration measures them
     assert global_kwargs["params"] == {"method": "phase", "metrics": bare_interface.metrics_methods}
     # register_global() reports its own stage boundaries: most of it is one blocking call, so
@@ -1468,7 +1465,6 @@ def _stub_preview_registration_deps(bare_interface, monkeypatch, label1="image-0
     bare_interface.params = {"registration": {"method": "orb"}, "pre_processing": {}}
     bare_interface.reg.preprocess_settings = MVSRegistration.preprocess_settings
     bare_interface.reg.register_msims_current.return_value = True
-    bare_interface.reg.needs_full_preprocess.return_value = False
     bare_interface.reg.preprocess_sources.return_value = ["pair-msim-0", "pair-msim-1"]
     bare_interface.run_pre_processing = MagicMock(return_value=True)
 
@@ -1494,25 +1490,21 @@ def test_run_preview_registration_reuses_the_overlap_until_its_data_or_pair_chan
     assert bare_interface.reg.register_overlap.call_count == 2
 
 
-@pytest.mark.parametrize(("current", "needs_full", "pair_msims"), [
-    (True, False, ("msim-0", "msim-1")),
-    (False, False, ("pair-msim-0", "pair-msim-1")),
-    (False, True, ("msim-0", "msim-1")),
-], ids=["pre-processed", "pair-alone", "needs-every-source"])
-def test_run_preview_registration_pre_processes_only_its_pair_unless_a_step_needs_every_source(
-    bare_interface, monkeypatch, mocked_activity_contexts, current, needs_full, pair_msims
+@pytest.mark.parametrize(("current", "pair_msims"), [
+    (True, ("msim-0", "msim-1")),
+    (False, ("pair-msim-0", "pair-msim-1")),
+], ids=["pre-processed", "pair-alone"])
+def test_run_preview_registration_pre_processes_only_its_pair(
+    bare_interface, monkeypatch, mocked_activity_contexts, current, pair_msims
 ):
     _stub_preview_registration_deps(bare_interface, monkeypatch)
     bare_interface.params["pre_processing"] = {"scale": "2"}
-    # a full run makes register_msims current
-    bare_interface.reg.register_msims_current.side_effect = (
-        lambda params: current or bare_interface.run_pre_processing.called)
-    bare_interface.reg.needs_full_preprocess.return_value = needs_full
+    bare_interface.reg.register_msims_current.return_value = current
 
     assert bare_interface.run_preview_registration() is not None
 
-    assert bare_interface.run_pre_processing.called is needs_full
-    if current or needs_full:
+    bare_interface.run_pre_processing.assert_not_called()
+    if current:
         bare_interface.reg.preprocess_sources.assert_not_called()
     else:
         bare_interface.reg.preprocess_sources.assert_called_once_with((0, 1), {"scale": "2"})
@@ -2021,8 +2013,7 @@ def test_the_preprocessed_preview_is_3d_without_building_or_changing_the_msims(t
     )
     reg.init_data(source_metadata=source_metadata)
     assert len(set(position.get('z') for position in reg.positions)) > 1
-    reg.preprocess(reg.msims, scale=None, flatfield_quantiles='', normalisation='none',
-                   filter_foreground=False)
+    reg.preprocess(reg.msims, scale=None, flatfield_quantiles='', normalisation='none')
     assert 'z' not in reg.register_msims[0]['scale0'].ds['image'].dims
     # deferred, as in a real run: pre-processing works off msims built for its own scale
     reg._msims = None

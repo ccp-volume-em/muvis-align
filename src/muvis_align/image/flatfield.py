@@ -7,10 +7,10 @@ import xarray as xr
 from muvis_align.image.util import *
 
 
-def calc_msims_flatfield_model(msims, quantiles, foreground_map=None):
+def calc_msims_flatfield_model(msims, quantiles):
     """The flat-field model of msims, from their scale0 quantile images."""
     sims = [get_msim_image0(msim) for msim in msims]
-    quantile_images = calc_flatfield_images(sims, quantiles, foreground_map)
+    quantile_images = calc_flatfield_images(sims, quantiles)
     return calc_flatfield_model(sims[0].dims, quantiles, quantile_images)
 
 
@@ -21,22 +21,18 @@ def apply_msim_flatfield_model(msim, model):
     return map_msim_levels(msim, level_func)
 
 
-def calc_flatfield_images(sims, quantiles, foreground_map=None):
-    if foreground_map is not None:
-        back_sims = [sim for sim, is_foreground in zip(sims, foreground_map) if not is_foreground]
-    else:
-        back_sims = sims
+def calc_flatfield_images(sims, quantiles):
     dtype = sims[0].dtype
     maxval = 2 ** (8 * dtype.itemsize) - 1
-    shapes = {sim.shape for sim in back_sims}
+    shapes = {sim.shape for sim in sims}
     if len(shapes) > 1:
         # one field at several pixel sizes: each image resampled to the finest (largest) before the quantiles
         shape = max(shapes, key=np.prod)
         stack = da.stack([sim.data if sim.shape == shape
                           else da.from_array(resize(np.asarray(sim), shape, preserve_range=True).astype(dtype))
-                          for sim in back_sims])
+                          for sim in sims])
     else:
-        stack = da.asarray(back_sims)
+        stack = da.asarray(sims)
     flatfield_images = [image.astype(np.float32) / np.float32(maxval)
                         for image in da.quantile(stack, quantiles, axis=0)]
     return flatfield_images
