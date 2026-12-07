@@ -35,7 +35,6 @@ from muvis_align.GlobalOptProgress import GlobalOptProgress
 from muvis_align.image.flatfield import apply_msim_flatfield_model, calc_msims_flatfield_model
 from muvis_align.image.ome_helper import save_image
 from muvis_align.image.ome_zarr_helper import save_ome_multiscale_levels, save_ome_zarr_scene
-from muvis_align.image.ome_tiff_helper import save_tiff
 from muvis_align.image.source_helper import create_image_source, get_missing_metadata_summary
 from muvis_align.image.util import *
 from muvis_align.fusion_blocks import (export_levels, fuse_levels_to_ome_zarr, level_blocks, off_grid_sections,
@@ -191,7 +190,6 @@ def check_operation_layout(params):
 class MVSRegistration:
     def __init__(self, operation='register', label='', input_path=None, output_path=None,
                  source_metadata={}, extra_metadata={},
-                 global_rotation=None, global_center=None,
                  overwrite=True, clear=False, ui='', verbose=False, debug=False):
         # set here as well as in init(): an instance may never have init() called on it
         self.verbose = verbose
@@ -202,7 +200,6 @@ class MVSRegistration:
         if input_path is not None:
             self.init(operation=operation, label=label, input_path=input_path, output_path=output_path,
                       source_metadata=source_metadata, extra_metadata=extra_metadata,
-                      global_rotation=global_rotation, global_center=global_center,
                       overwrite=overwrite, clear=clear, ui=ui, verbose=verbose, debug=debug)
 
     @property
@@ -380,7 +377,7 @@ class MVSRegistration:
     def is_fused(self):
         return self.state.value >= RegState.FUSED.value
 
-    def init_params(self, params_general, params, label='', input_path=None, global_rotation=None, global_center=None):
+    def init_params(self, params_general, params, label='', input_path=None):
         """A CLI operation: its settings in the project template's sections (input_output, pre_processing,
         registration, fusion), as a project file has them, with the run's general settings."""
         check_operation_layout(params)
@@ -396,11 +393,9 @@ class MVSRegistration:
 
         return self.init(operation=self.register_params.get('operation', ''), label=label, input_path=input_path,
                          pairing=self.register_params.get('pairing', ''),
-                         input_labels=input_output.get('labels'),
                          output_path=input_output.get('output_path'),
                          source_metadata=source_metadata_from_params(input_output),
                          extra_metadata=extra_metadata_from_params(input_output),
-                         global_rotation=global_rotation, global_center=global_center,
                          overwrite=input_output.get('overwrite', False), clear=input_output.get('clear', False),
                          ui=params_general.get('ui', ''),
                          verbose=params_general.get('verbose', False), debug=params_general.get('debug', False))
@@ -412,7 +407,7 @@ class MVSRegistration:
         return 'stack' in self.pairing
 
     def init(self, operation='', label='', input_path=None, input_labels=None, output_path=None,
-             source_metadata={}, extra_metadata={}, global_rotation=None, global_center=None,
+             source_metadata={}, extra_metadata={},
              overwrite=True, clear=False, ui='', verbose=False, debug=False, pairing=''):
         self.overwrite = overwrite
         self.clear = clear
@@ -425,8 +420,6 @@ class MVSRegistration:
         self.operation = operation
         self.pairing = (pairing or '').lower()
         self.fileset_label = label
-        self.global_rotation = global_rotation
-        self.global_center = global_center
         self.source_transform_key = 'source_metadata'
         self.reg_transform_key = 'registered'
         self.msims = []
@@ -456,7 +449,6 @@ class MVSRegistration:
         self.extra_metadata = extra_metadata
 
         try:
-            output_path = output_path.format_map(split_numeric_dict(self.filenames[0]))
             self.output = os.path.join(self.input_dir, output_path)    # preserve trailing slash: do not use os.path.normpath()
             output_dir = os.path.dirname(self.output)
             if self.clear:
@@ -481,7 +473,7 @@ class MVSRegistration:
         operation = self.operation
         source_metadata = self.source_metadata
         extra_metadata = self.extra_metadata
-        z_scale = get_metadata_z_scale(extra_metadata)
+        z_scale = get_metadata_z_scale(self.source_metadata)
         channels = extra_metadata.get('channels', []) if isinstance(extra_metadata, dict) else []
         normalise_orientation = 'norm' in source_metadata
         fusion_params = self.fusion_params
@@ -717,12 +709,10 @@ class MVSRegistration:
             source_metadata = self.source_metadata
         if not extra_metadata:
             extra_metadata = self.extra_metadata
-        source_metadata = import_metadata(source_metadata, input_path=self.input_path)
-        extra_metadata = import_metadata(extra_metadata, input_path=self.input_path)
         source_metadata_changed = (source_metadata != self.source_metadata)
         self.source_metadata = source_metadata
         self.extra_metadata = extra_metadata
-        z_scale = get_metadata_z_scale(source_metadata) or get_metadata_z_scale(extra_metadata)
+        z_scale = get_metadata_z_scale(source_metadata)
 
         if len(self.filenames) == 0:
             raise ValueError('No input files')
@@ -772,8 +762,6 @@ class MVSRegistration:
                 z_position = 0
             if last_z_position is not None and z_position != last_z_position:
                 delta_zs.append(z_position - last_z_position)
-            if self.global_rotation is not None:
-                rotation = self.global_rotation
 
             scales.append(scale)
             translations.append(translation)
@@ -796,7 +784,7 @@ class MVSRegistration:
 
         if not is_3d and not is_stack:
             # sections on fusion's planes, from the lowest z: one in a gap or off the grid would be fused nowhere
-            pack_z_positions(translations, self.fusion_z_geometry(extra_metadata, translations, scales)[0] or 1)
+            pack_z_positions(translations, self.fusion_z_geometry(translations, scales)[0] or 1)
 
         if 'z' in output_order and z_scale is None:
             if len(delta_zs) > 0:
@@ -807,11 +795,6 @@ class MVSRegistration:
         if 'norm' in source_metadata:
             sizes = [source.get_physical_size() for source in sources]
             center = {dim: 0 for dim in output_order}
-            if 'center' in source_metadata:
-                if 'global' in source_metadata:
-                    center = self.global_center
-                else:
-                    center = {dim: float(np.mean([translation[dim] for translation in translations])) for dim in translations[0]}
             translations, rotations = normalise_rotated_positions(translations, rotations, sizes, center, len(output_order))
 
         #translations = [np.array(translation) * 1.25 for translation in translations]
@@ -844,12 +827,6 @@ class MVSRegistration:
                 transform = param_utils.invert_coordinate_order(
                     create_transform(translation, rotation, matrix_size=ndims + 1)
                 )
-            if file_label in extra_metadata:
-                transform2 = extra_metadata[file_label]
-                if transform is None:
-                    transform = np.array(transform2)
-                else:
-                    transform = np.array(combine_transforms([transform, transform2]))
 
             translation = complete_translation(translation)
             transforms.append(transform)
@@ -1937,13 +1914,13 @@ class MVSRegistration:
         result it returns, which is where the work is then done."""
         return not self.is_channel_overlay(dimension, extra_metadata) and 'compos' not in (fusion_method or '')
 
-    def fusion_z_geometry(self, extra_metadata, positions=None, scales=None):
+    def fusion_z_geometry(self, positions=None, scales=None):
         """(z scale, number of distinct z positions, whether 2D sources become a 3D stack) as fusion takes them: a
         stack's slices have no z position of their own, and make_msims_3d() spaces them by index.
         `positions` and `scales` default to the stored ones."""
         positions = self.positions if positions is None else positions
         scales = self.scales if scales is None else scales
-        z_scale = get_metadata_z_scale(self.source_metadata) or get_metadata_z_scale(extra_metadata)
+        z_scale = get_metadata_z_scale(self.source_metadata)
         if z_scale is None:
             z_scale = extract_z_scale(positions, scales)
         num_z_positions = len({position.get('z') for position in positions if 'z' in position})
@@ -2001,7 +1978,7 @@ class MVSRegistration:
             return self._composed_size()
         if transform_key is None:
             transform_key = self.reg_transform_key
-        z_scale, num_z_positions, promote_z = self.fusion_z_geometry(extra_metadata)
+        z_scale, num_z_positions, promote_z = self.fusion_z_geometry()
         is_native, spacing_method = self._output_spacing_method(output_spacing, not is_channel_overlay)
         dtype = np.dtype(self.sources[0].dtype)
         nonspatial = int(np.prod([size for dim, size in self.sources[0].get_size().items() if dim not in 'zyx']))
@@ -2113,7 +2090,7 @@ class MVSRegistration:
         if transform_key is None:
             transform_key = self.reg_transform_key
 
-        z_scale, num_z_positions, promote_z = self.fusion_z_geometry(extra_metadata)
+        z_scale, num_z_positions, promote_z = self.fusion_z_geometry()
         # the one place a stack becomes 3D: msims are stored 2D, and each consumer that needs the stacked geometry
         # asks for it, rather than every level of every source being rebuilt up front
         if promote_z:
@@ -2327,7 +2304,7 @@ class MVSRegistration:
     def create_preview(self, output_filename=None, nom_msims=None, transform_key=None):
         preview_scale = parse_scale(self.input_output_params.get('preview_scale'), default=16)
         is_stack = self.is_stack
-        z_scale = get_metadata_z_scale(self.extra_metadata)
+        z_scale = get_metadata_z_scale(self.source_metadata)
 
         msims = select_msim_subpyramid_at_scale(self.msims, self.sources, preview_scale)
         msims = self.flatfield_corrected_msims(msims, self.preprocess_params)

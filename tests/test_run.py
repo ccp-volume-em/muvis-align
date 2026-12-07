@@ -36,7 +36,6 @@ def test(resource_file, tmp_path):
 
 SKILL_EXAMPLES = sorted(glob.glob('skills/muvis-align/examples/*.yml'))
 PIPELINE_ONLY_SETTINGS = {
-    'input_output.labels', 'input_output.extra_metadata', 'input_output.source_metadata', 'input_output.n_set_workers',
     'registration.metrics', 'registration.overlap_threshold',
     'fusion.format', 'fusion.compression', 'fusion.npyramid_add', 'fusion.pyramid_downsample', 'fusion.preview',
     'fusion.save_images',
@@ -178,15 +177,14 @@ def test_preprocess_scale_selects_real_subpyramid_not_a_resize(scale, tmp_path):
     np.testing.assert_array_equal(np.asarray(sub_sim0.data), np.asarray(native_sim.data))
 
 
-@pytest.mark.parametrize('global_rotation', [None, 30], ids=['plain', 'rotated-source'])
-def test_init_progress_resumes_a_registration_of_the_same_files_only(tmp_path, global_rotation):
+@pytest.mark.parametrize('rotation', [None, 30], ids=['plain', 'rotated-source'])
+def test_init_progress_resumes_a_registration_of_the_same_files_only(tmp_path, rotation):
     """Reopening a registered project puts the saved transform on every msim, chained onto a rotated source transform
     as registering does, and keeps its mappings; a mappings.json left by another fileset is ignored, not a crash."""
     def registration():
         reg, operation_params = registration_from_resource('params_test_2d.yml', tmp_path)
-        if global_rotation is not None:
-            reg.global_rotation = global_rotation
-            reg.init_data()
+        if rotation is not None:
+            reg.init_data(source_metadata={**reg.source_metadata, 'rotation': rotation})
         return reg, operation_params
 
     reg, operation_params = registration()

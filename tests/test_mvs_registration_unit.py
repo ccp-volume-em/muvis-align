@@ -145,8 +145,7 @@ def test_init_params_reads_the_project_sections():
     registration = MVSRegistration()
     params = {
         "input_output": {"input_path": "images/*.tif", "output_path": "results/", "overwrite": True,
-                         "source_position_x": "source invert", "normalise_rotated_positions": True,
-                         "source_metadata": "global"},
+                         "source_position_x": "source invert", "normalise_rotated_positions": True},
         "pre_processing": {"scale": 2},
         "registration": {"operation": "register", "method": "phase", "pairing": "stack"},
         "fusion": {"method": "max"},
@@ -162,7 +161,7 @@ def test_init_params_reads_the_project_sections():
     kwargs = init.call_args.kwargs
     assert (kwargs["operation"], kwargs["input_path"], kwargs["output_path"], kwargs["pairing"]) == (
         "register", "images/*.tif", "results/", "stack")
-    assert kwargs["source_metadata"] == {"global": True, "position": {"x": "source invert"}, "norm": True}
+    assert kwargs["source_metadata"] == {"position": {"x": "source invert"}, "norm": True}
     assert (kwargs["overwrite"], kwargs["clear"], kwargs["label"], kwargs["verbose"]) == (True, False, "sample", True)
 
 

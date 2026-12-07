@@ -8,10 +8,10 @@ from multiview_stitcher import spatial_image_utils as si_utils
 
 from muvis_align.constants import default_transform_key
 from muvis_align.image.util import (build_source_redimensioned_msim, build_missing_pyramid_levels,
-                                    calc_pyramid_level_factors, complete_translation, get_properties_from_transform)
+                                    calc_pyramid_level_factors, complete_translation)
 from muvis_align.util import (find_all_numbers, split_numeric_dict, eval_context, check_contains_value,
                               is_source_value, get_source_axis, load_sbemimage_best_config, adjust_sbemimage_properties,
-                              find_sbemimage_meta_dir, xyz_to_dict)
+                              find_sbemimage_meta_dir)
 
 
 class ImageSource:
@@ -160,11 +160,6 @@ class ImageSource:
                             for factor in self.scale_factors]
         self.pixel_size = self.pixel_sizes[0]
 
-        if isinstance(source_metadata, dict):
-            if 'is_center' in source_metadata:
-                self.position = {dim: self.position[dim] - self.get_physical_size().get(dim, 0) / 2
-                                 for dim in self.position}
-
         if 'SBEMimage' in self.creator or 'tifffile' in self.creator:
             source_version = self.creator
             if '2024' in source_version or '2025' in source_version:
@@ -188,35 +183,17 @@ class ImageSource:
                 else:
                     logging.warning(f'Could not find SBEMimage config for {self.filename}.')
 
-        if isinstance(source_metadata, dict):
-            if 'invert' in source_metadata:
-                if 'x' in self.position:
-                    self.position['x'] = -self.position['x']
-                if 'y' in self.position:
-                    self.position['y'] = -self.position['y']
-
         missing = {'position': ''.join(dim for dim in 'xy' if dim not in (self.position or {})),
                    'pixel size': ''.join(dim for dim in 'xyz' if dim in self.missing_scale)}
         self.missing_metadata = {kind: dims for kind, dims in missing.items() if dims}
 
     def select_source_metadata(self, source_metadata):
-        """This file's own entry of a run's source_metadata: its label's matrix, else the run-level values, a list
-        value taking this file's index."""
+        """This file's entry of a run's source_metadata: the run-level values, a list value taking this file's
+        index."""
         if not isinstance(source_metadata, dict):
             return source_metadata
-        if self.file_label is not None and self.file_label in source_metadata:
-            transform = param_utils.affine_to_xaffine(np.array(source_metadata[self.file_label]))
-            position, rotation, scale = get_properties_from_transform(transform)
-            selected = {'position': position, 'rotation': rotation, 'scale': xyz_to_dict([scale, scale])}
-        else:
-            selected = {key: value[self.index] if isinstance(value, list) and self.index is not None else value
-                        for key, value in source_metadata.items()
-                        if key in ('position', 'scale', 'rotation', 'channels')}
-        # run-level flags apply to every file, whatever its entry
-        for flag in ('invert', 'is_center'):
-            if flag in source_metadata:
-                selected[flag] = source_metadata[flag]
-        return selected
+        return {key: value[self.index] if isinstance(value, list) and self.index is not None else value
+                for key, value in source_metadata.items() if key in ('position', 'scale', 'rotation', 'channels')}
 
     def _load_data(self):
         """Populate self._data with one array per level of the source's own pyramid, on first access to

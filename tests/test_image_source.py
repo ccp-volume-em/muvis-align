@@ -119,30 +119,15 @@ def test_the_source_msim_is_unplaced_at_every_level(filename):
         np.testing.assert_allclose(affine.values, np.eye(3))
 
 
-LABEL_MATRIX = param_utils.invert_coordinate_order(create_transform(None, 10, translation=[3, 4], matrix_size=3))
+@pytest.mark.parametrize('index, expected', [
+    (1, {'position': {'x': 20}, 'scale': {'x': 2}, 'rotation': 5}),
+    (None, {'position': [{'x': 10}, {'x': 20}], 'scale': {'x': 2}, 'rotation': 5}),
+], ids=['by index', 'no index'])
+def test_a_file_takes_its_own_entry_of_the_run_metadata(index, expected):
+    source = create_image_source(str(DATA_DIR / TIFF_FILES[0]), index=index)
+    run_metadata = {'position': [{'x': 10}, {'x': 20}], 'scale': {'x': 2}, 'rotation': 5, 'norm': True}
 
-
-@pytest.mark.parametrize('file_label, index, expected', [
-    ('t1', 1, {'position': {'x': 3.0, 'y': 4.0}, 'rotation': 10, 'scale': {'x': 1.0, 'y': 1.0}, 'invert': True}),
-    ('t2', 1, {'position': {'x': 20}, 'scale': {'x': 2}, 'rotation': 5, 'invert': True}),
-    (None, None, {'position': [{'x': 10}, {'x': 20}], 'scale': {'x': 2}, 'rotation': 5, 'invert': True}),
-], ids=['own matrix', 'run-level by index', 'no index'])
-def test_a_file_takes_its_own_entry_of_the_run_metadata(file_label, index, expected):
-    source = create_image_source(str(DATA_DIR / TIFF_FILES[0]), file_label=file_label, index=index)
-    run_metadata = {'t1': LABEL_MATRIX.tolist(), 'position': [{'x': 10}, {'x': 20}], 'scale': {'x': 2},
-                    'rotation': 5, 'invert': True, 'norm': True}
-
-    selected = source.select_source_metadata(run_metadata)
-
-    assert selected.keys() == expected.keys()
-    for key, value in expected.items():
-        if key == 'invert':
-            assert selected[key] == value
-        elif isinstance(value, list):
-            # pytest.approx rejects nested structures (from pytest 9.2)
-            assert selected[key] == [pytest.approx(item) for item in value]
-        else:
-            assert selected[key] == pytest.approx(value)
+    assert source.select_source_metadata(run_metadata) == expected
 
 
 @pytest.mark.parametrize('rotation, transform_rotation, expected', [

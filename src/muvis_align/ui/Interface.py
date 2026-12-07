@@ -195,7 +195,7 @@ class Interface:
                 fusion_params.setdefault('block_size', fusion_params.pop('tile_size'))
             unknown_params = get_unknown_params(self.template, project_params)
             if unknown_params:
-                # still written back unchanged, as scripted runs may read them (e.g. extra_metadata)
+                # still written back unchanged
                 logging.warning(f'Project settings not used by the plugin: {", ".join(unknown_params)}')
             self.params = update_params(self.params, project_params)
             self.update_widgets()
@@ -1429,7 +1429,7 @@ class Interface:
             scale = None
             if is_multi_z_shapes and not is_3d:
                 # napari steps an unscaled layer's z by 1: sections closer than that would share one step
-                z_scale = self.reg.fusion_z_geometry(self.extra_metadata)[0] or 1
+                z_scale = self.reg.fusion_z_geometry()[0] or 1
                 shape_data[..., 0] /= z_scale
                 scale = [z_scale] + [1] * (shape_data.shape[-1] - 1)
 

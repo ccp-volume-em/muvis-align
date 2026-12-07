@@ -1,15 +1,9 @@
-from concurrent.futures import ThreadPoolExecutor
 import logging
-import numpy as np
-import pandas as pd
 from threading import Thread
 from tqdm import tqdm
 
-from muvis_align.image.source_helper import get_images_metadata
 from muvis_align.MVSRegistration import MVSRegistration, check_operation_layout
 from muvis_align.logging import init_logging
-from muvis_align.util import dir_regex, get_filetitle, find_all_numbers, find_target_numeric, \
-    source_metadata_from_params
 
 
 class Pipeline(Thread):
@@ -52,90 +46,8 @@ class Pipeline(Thread):
 
     def run_operation(self, params):
         check_operation_layout(params)
-        input_output = params.get('input_output', {})
-        operation = params.get('registration', {}).get('operation', '')
-        source_metadata = source_metadata_from_params(input_output)
-        use_global_metadata = isinstance(source_metadata, dict) and 'global' in source_metadata
-        metadata_summary = self.params_general.get('metadata_summary', False)
-
-        path = input_output.get('input_path')
-        filenames = sorted(dir_regex(path), key=lambda file: list(find_all_numbers(file)))    # sort first key first
-        if len(filenames) == 0:
-            logging.warning(f'Skipping operation {operation} (no files)')
-            return False
-        elif self.verbose:
-            logging.info(f'# total files: {len(filenames)}')
-
-        operation_parts = operation.split()
-        if 'match' in operation_parts:
-            index = operation_parts.index('match') + 1
-            if index < len(operation_parts):
-                match_label = operation_parts[index]
-            else:
-                match_label = None
-            matches = {}
-            for filename in filenames:
-                match_value = find_target_numeric(filename, match_label)
-                if match_value is not None:
-                    if match_value not in matches:
-                        matches[match_value] = []
-                    matches[match_value].append(filename)
-            if len(matches) == 0:
-                matches[0] = filenames
-            filesets = []
-            fileset_labels = []
-            for label in sorted(matches):
-                filesets.append(matches[label])
-                fileset_labels.append(f'{match_label}:{label}')
-            logging.info(f'# matched file sets: {len(filesets)}')
-        else:
-            filesets = [filenames]
-            fileset_labels = [get_filetitle(filename) for filename in filenames]
-
-        metadatas = []
-        rotations = []
-        global_center = None
-        if metadata_summary or use_global_metadata:
-            for fileset, fileset_label in zip(filesets, fileset_labels):
-                metadata = get_images_metadata(fileset, source_metadata)
-                if metadata_summary:
-                    logging.info(f'File set: {fileset_label} metadata:\n' + metadata['summary'])
-                metadatas.append(metadata)
-            if use_global_metadata:
-                global_center = {dim: np.mean([metadata['center'][dim] for metadata in metadatas]) for dim in metadatas[0]['center']}
-                rotations = [metadata['rotation'] for metadata in metadatas]
-                rotations = pd.Series(rotations).interpolate(limit_direction='both').to_numpy()
-
-        n_set_workers = input_output.get('n_set_workers', 1)
-        if n_set_workers > 1:
-            value_sets = []
-            for index, (fileset, fileset_label) in enumerate(zip(filesets, fileset_labels)):
-                center = global_center if use_global_metadata else None
-                rotation = rotations[index] if use_global_metadata else None
-                value_sets.append({'fileset_label': fileset_label,
-                                   'fileset': fileset,
-                                   'params': params,
-                                   'center': center,
-                                   'rotation': rotation})
-
-            with ThreadPoolExecutor(max_workers=n_set_workers) as executor:
-                oks = executor.map(lambda kwargs: self.run_operation_thread(**kwargs), value_sets)
-            return np.all([ok for ok in oks])
-        else:
-            ok = False
-            for index, (fileset, fileset_label) in enumerate(zip(filesets, fileset_labels)):
-                center = global_center if use_global_metadata else None
-                rotation = rotations[index] if use_global_metadata else None
-                ok |= self.run_operation_thread(fileset_label=fileset_label, fileset=fileset, params=params,
-                                                 center=center, rotation=rotation)
-            return ok
-
-    def run_operation_thread(self, fileset_label, fileset, params, center, rotation):
-        if fileset_label:
-            logging.info(f'File set: {fileset_label}')
-
         mvs_registration = MVSRegistration()
-        mvs_registration.init_params(params_general=self.params_general, params=params,
-                                     label=fileset_label, input_path=fileset,
-                                     global_center=center, global_rotation=rotation)
+        if not mvs_registration.init_params(params_general=self.params_general, params=params):
+            logging.warning(f'Skipping: no files in {params.get("input_output", {}).get("input_path")}')
+            return False
         return mvs_registration.run()

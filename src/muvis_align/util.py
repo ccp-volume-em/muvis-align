@@ -178,15 +178,8 @@ def set_source_metadata_value(source_metadata, keys, value):
 
 
 def source_metadata_from_params(input_output):
-    """The source_metadata the project's input_output fields give; its own `source_metadata` holds what no field
-    does: a metadata file, per-file values, or flags (e.g. 'global center')."""
-    extra = input_output.get('source_metadata')
-    if isinstance(extra, str) and os.path.splitext(extra)[1]:
-        return extra
-    if isinstance(extra, dict):
-        source_metadata = copy.deepcopy(extra)
-    else:
-        source_metadata = {flag: True for flag in str(extra or '').split()}
+    """The source_metadata the project's input_output fields give."""
+    source_metadata = {}
     for name, keys in SOURCE_METADATA_FIELDS.items():
         if name in input_output:
             set_source_metadata_value(source_metadata, keys, input_output[name])
@@ -215,13 +208,9 @@ def channels_from_table(table):
 
 
 def extra_metadata_from_params(input_output):
-    """The extra_metadata of the project's input_output: its own `extra_metadata` (a dict or a metadata file),
-    with the channels of its channels table."""
-    extra = input_output.get('extra_metadata') or {}
+    """The extra_metadata of the project's input_output: the channels of its channels table."""
     channels = channels_from_table(input_output.get('channels_table') or {})
-    if isinstance(extra, dict) and channels:
-        extra = dict(extra, channels=channels)
-    return extra
+    return {'channels': channels} if channels else {}
 
 
 def parse_block_size(block_size):
@@ -392,16 +381,6 @@ def split_numeric(text: str) -> list:
         if num_span:
             num_parts.append(part)
     return num_parts
-
-
-def find_target_numeric(text: str, target: str) -> int|None:
-    parts = split_path_parts(text)
-    for part in parts:
-        if part.startswith(target):
-            part = part.lstrip(target)
-            if part.isdecimal():
-                return int(part)
-    return None
 
 
 def split_numeric_dict(text: str) -> dict:
@@ -1310,23 +1289,6 @@ def relativize_to_project_dir(path, base_dir):
                 # on a different drive than the project dir (Windows): can't be made relative
                 relativized.append(to_posix_path(part))
     return ', '.join(relativized)
-
-
-def import_metadata(content, fields=None, input_path=None):
-    # return dict[id] = {values}
-    if isinstance(content, str):
-        ext = os.path.splitext(content)[1].lower()
-        if input_path and not isinstance(content, dict):
-            if isinstance(input_path, list):
-                input_path = input_path[0]
-            content = to_posix_path(os.path.normpath(os.path.join(os.path.dirname(input_path), content)))
-        if ext == '.csv':
-            content = import_csv(content)
-        elif ext in ['.json', '.ome.json']:
-            content = import_json(content)
-    if fields is not None:
-        content = [[data[field] for field in fields] for data in content]
-    return content
 
 
 def import_json(filename):
