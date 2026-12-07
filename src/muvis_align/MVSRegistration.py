@@ -478,13 +478,10 @@ class MVSRegistration:
         normalise_orientation = 'norm' in source_metadata
         fusion_params = self.fusion_params
         overlap_threshold = self.register_params.get('overlap_threshold', 0.5)
-        save_images = fusion_params.get('save_images', True)
 
-        output_format = fusion_params.get('format', zarr_extension)
+        output_format = fusion_params.get('format') or zarr_extension
+        is_tiff = ('tif' in output_format)
         output_block_size = parse_block_size(fusion_params.get('block_size'))
-        output_compression = fusion_params.get('compression')
-        output_pyramid_downsample = fusion_params.get('pyramid_downsample', 2)
-        output_npyramid_add = fusion_params.get('npyramid_add', 0)
         output_ome_version = fusion_params.get('ome_version') or default_ome_zarr_version
 
         if len(filenames) == 0:
@@ -524,15 +521,11 @@ class MVSRegistration:
             data.append(row)
         export_csv(output + prereg_mappings_name, data, header=mappings_header)
 
-        if len(filenames) == 1 and save_images and not 'register' in operation:
+        if len(filenames) == 1 and not 'register' in operation:
             logging.warning('Skipping operation (single image)')
             sim = msi_utils.get_sim_from_msim(msims[0], scale='scale0')
-            self.save(output_filename, sim, translations0=self.positions,
-                      format=output_format,
-                      block_size=output_block_size,
-                      pyramid_downsample=output_pyramid_downsample,
-                      npyramid_add=output_npyramid_add,
-                      ome_version=output_ome_version)
+            self.save(output_filename, sim, translations0=self.positions, format=output_format,
+                      block_size=output_block_size, ome_version=output_ome_version)
             return False
 
         _, has_overlaps = self.validate_overlap(msims, file_labels, is_stack=is_simple_stack,
@@ -580,52 +573,29 @@ class MVSRegistration:
 
         logging.info('Exporting...')
 
-        image_paths = []
-        if save_images:
-            if fusion_params.get('preview'):
-                with Timer('create preview', verbose=self.logging_time):
-                    self.create_preview('preview_' + output_filename,
-                                        nom_msims=msims,
-                                        transform_key=transform_key)
+        if ('register' in operation or 'fuse' in operation or 'merge' in operation):
+            with Timer('fuse image', verbose=self.logging_time):
+                fusion_method, output_spacing = self.fusion_settings()
+                # a tiff is written from the fused image below, so fusion writes no zarr for it
+                zarr_output_filename = None if is_tiff else output_filename
+                # msims as stored (2D for a stack): fuse() promotes what it needs to
+                fuse_msims = self.flatfield_corrected_msims(msims, self.preprocess_params)
+                fused_msim, is_saved = self.fuse(fuse_msims, fusion_method=fusion_method, output_spacing=output_spacing,
+                                                 transform_key=transform_key, output_filename=zarr_output_filename,
+                                                 block_size=output_block_size, ome_version=output_ome_version)
+                self.state = RegState.FUSED
+        else:
+            fused_msim = msims
+            is_saved = False
 
-            if ('register' in operation or 'fuse' in operation or 'merge' in operation):
-                with Timer('fuse image', verbose=self.logging_time):
-                    fusion_method, output_spacing = self.fusion_settings()
-                    zarr_output_filename = output_filename if 'zar' in output_format else None
-                    # msims as stored (2D for a stack): fuse() promotes what it needs to
-                    fuse_msims = self.flatfield_corrected_msims(msims, self.preprocess_params)
-                    fused_msim, is_saved = self.fuse(fuse_msims, fusion_method=fusion_method, output_spacing=output_spacing,
-                                                     transform_key=transform_key, output_filename=zarr_output_filename,
-                                                     block_size=output_block_size, ome_version=output_ome_version)
-                    self.state = RegState.FUSED
-            else:
-                fused_msim = msims
-                is_saved = False
-
-            # save_image() only accepts sims
-            fused_sims = extract_sims_from_fused(fused_msim)
-
-            if not is_saved or 'tif' in output_format:
-                extra_output_format = output_format
-                if is_saved:
-                    extra_output_format = extra_output_format.replace('ome.zarr', '').replace('zar', '')
-                logging.info('Saving fused image...')
-                with Timer('save fused image', verbose=self.logging_time):
-                    self.save(output_filename, fused_sims,
-                              transform_key=transform_key, translations0=self.positions,
-                              format = extra_output_format,
-                              block_size = output_block_size,
-                              compression = output_compression,
-                              pyramid_downsample = output_pyramid_downsample,
-                              npyramid_add = output_npyramid_add,
-                              ome_version = output_ome_version)
-
-            if 'tif' in output_format:
-                filename = output_filename + tiff_extension
-                image_paths.append(filename)
-            if 'zar' in output_format:
-                filename = output_filename + zarr_extension
-                image_paths.append(filename)
+        if not is_saved:
+            logging.info('Saving fused image...')
+            with Timer('save fused image', verbose=self.logging_time):
+                # save_image() only accepts sims
+                self.save(output_filename, extract_sims_from_fused(fused_msim),
+                          transform_key=transform_key, translations0=self.positions, format=output_format,
+                          block_size=output_block_size, ome_version=output_ome_version)
+        image_paths = [output_filename + (tiff_extension if is_tiff else zarr_extension)]
 
         self.write_ro_crates(image_paths, {'general': self.params_general, **self.params})
         return True
@@ -2301,47 +2271,15 @@ class MVSRegistration:
                  value] for keys, value in sorted(residuals.items())]
         export_csv(self.output + residuals_name, rows, header=pair_table_columns + ['residual'])
 
-    def create_preview(self, output_filename=None, nom_msims=None, transform_key=None):
-        preview_scale = parse_scale(self.input_output_params.get('preview_scale'), default=16)
-        is_stack = self.is_stack
-        z_scale = get_metadata_z_scale(self.source_metadata)
-
-        msims = select_msim_subpyramid_at_scale(self.msims, self.sources, preview_scale)
-        msims = self.flatfield_corrected_msims(msims, self.preprocess_params)
-        if is_stack:
-            msims = make_msims_3d(msims, z_scale, self.positions)
-
-        if nom_msims is not None:
-            preview_image0 = get_msim_image0(msims[0])
-            nom_image0 = get_msim_image0(nom_msims[0])
-            if preview_image0.sizes['x'] >= nom_image0.sizes['x']:
-                logging.warning('Unable to generate scaled down preview due to lack of source pyramid sizes')
-                return None
-
-            if transform_key is not None and transform_key != self.source_transform_key:
-                copy_transforms_to_msims(nom_msims, msims, transform_key)
-        fusion_method, _ = self.fusion_settings()
-        fused_msim, is_saved = self.fuse(msims, fusion_method=fusion_method, transform_key=transform_key,
-                                         output_spacing='max', output_filename=output_filename)
-        fused_sim = extract_sims_from_fused(fused_msim)
-        preview_format = self.fusion_params.get('preview')
-        if output_filename and (not is_saved or 'tif' in preview_format):
-            self.save(output_filename, fused_sim.squeeze(), transform_key=transform_key, format=preview_format,
-                      ome_version=self.fusion_params.get('ome_version') or default_ome_zarr_version)
-        return fused_sim
-
     def save(self, output_filename, data, format=zarr_extension, transform_key=None, translations0=None, channels=[],
-             block_size=None, compression=None, pyramid_downsample=2, npyramid_add=4, ome_version=default_ome_zarr_version,
-             progress_factory=None):
+             block_size=None, ome_version=default_ome_zarr_version, progress_factory=None):
         if output_filename is not None:
             output_filename = self.output + output_filename
         if isinstance(self.extra_metadata, dict) and self.extra_metadata:
             channels = self.extra_metadata.get('channels', [])
         save_image(output_filename, data, format,
                    transform_key=transform_key, channels=channels, translations0=translations0,
-                   block_size=block_size, compression=compression,
-                   pyramid_downsample=pyramid_downsample, npyramid_add=npyramid_add,
-                   ome_version=ome_version,
+                   block_size=block_size, ome_version=ome_version,
                    verbose=self.verbose, progress_factory=progress_factory)
 
     def save_native_levels(self, output_filename, msim, position=None, channels=None, min_length=128,

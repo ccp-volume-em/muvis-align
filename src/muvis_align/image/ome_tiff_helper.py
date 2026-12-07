@@ -24,6 +24,7 @@ except ImportError:  # pragma: no cover - depends on the installed ngff_zarr
 
 from muvis_align.constants import default_chunk_size
 from muvis_align.image.color_conversion import hexrgb_to_rgba, rgba_to_int
+from muvis_align.image.util import calc_pyramid_level_factors
 from muvis_align.util import *
 
 
@@ -304,19 +305,19 @@ def save_tiff(filename, data, dimension_order=None, pixel_size=None, tile_size=(
 
 
 def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], positions=[], rotation=None,
-                  tile_size=None, compression=None, pyramid_downsample=2, npyramid_add=None):
-
+                  tile_size=None):
+    """An uncompressed pyramidal OME-TIFF, its levels halving as the OME-Zarr export's do."""
     ome_metadata, resolution0, resolution_unit0 = create_tiff_metadata(pixel_size, dimension_order,
                                                                        channels, positions, rotation, is_ome=True)
-    # maximum size (w/o compression)
+    sizes_yx = {dim: data.shape[dimension_order.index(dim)] for dim in 'yx'}
+    npyramid_add = len(calc_pyramid_level_factors(sizes_yx, pyramid_downsample=2, min_size=default_chunk_size))
+    scaler = Scaler(downscale=2, max_layer=npyramid_add)
+    # maximum size, as written uncompressed
     max_size = data.size * data.itemsize
     size = max_size
-    if pyramid_downsample is not None:
-        scaler = Scaler(downscale=pyramid_downsample, max_layer=npyramid_add)
-        npyramid_add = scaler.max_layer
-        for i in range(npyramid_add):
-            size //= (scaler.downscale ** 2)
-            max_size += size
+    for _ in range(npyramid_add):
+        size //= 4
+        max_size += size
     bigtiff = (max_size > 2 ** 32)
 
     if tile_size:
@@ -341,8 +342,7 @@ def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], posi
                 resolutionunit = None
                 data = scaler.resize_image(data)
                 data.rechunk()
-            writer.write(data, subifds=subifds, subfiletype=subfiletype,
-                         tile=tile_size, compression=compression,
+            writer.write(data, subifds=subifds, subfiletype=subfiletype, tile=tile_size,
                          resolution=resolution, resolutionunit=resolutionunit, metadata=metadata)
 
 

@@ -38,6 +38,7 @@ outputs:
     optional: False
     format:
       - omezarr
+      - ometiff
     file_count: "multiple"
     section_id: "input_output"
     mode: "beginner"
@@ -532,6 +533,21 @@ parameters:
     optional: True
     section_id: "fusion"
     mode: "advanced"
+  - name: format
+    type: dropdown
+    label: "Output format"
+    description: "File format of the fused output"
+    options:
+      - label: "OME-Zarr"
+        value: "ome.zarr"
+      - label: "OME-TIFF"
+        value: "ome.tiff"
+    default: "ome.zarr"
+    cli_tag: "--format"
+    cli_order: 3
+    optional: True
+    section_id: "fusion"
+    mode: "beginner"
   - name: ome_version
     type: dropdown
     label: "OME version"
@@ -545,7 +561,7 @@ parameters:
         value: "0.6"
     default: "0.5"
     cli_tag: "--ome_version"
-    cli_order: 3
+    cli_order: 4
     optional: True
     section_id: "fusion"
     mode: "advanced"
@@ -576,7 +592,7 @@ parameters:
         value: "https://opendatacommons.org/licenses/pddl/1-0/"
     default: "https://creativecommons.org/licenses/by/4.0/"
     cli_tag: "--license"
-    cli_order: 4
+    cli_order: 5
     optional: True
     section_id: "fusion"
     mode: "advanced"
@@ -584,7 +600,7 @@ parameters:
     type: pushbutton
     label: "Preview"
     description: "Preview fused result"
-    cli_order: 5
+    cli_order: 6
     section_id: "fusion"
     mode: "beginner"
 

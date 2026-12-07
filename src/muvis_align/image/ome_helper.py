@@ -6,9 +6,9 @@ from muvis_align.image.util import *
 
 def save_image(filename, data, output_format=zarr_extension,
                transform_key=None, channels=None, translations0=None,
-               block_size=None, compression=None, pyramid_downsample=2, npyramid_add=0,
-               ome_version=default_ome_zarr_version,
+               block_size=None, ome_version=default_ome_zarr_version,
                verbose=False, progress_factory=None):
+    """Write data as one OME-Zarr, or as one OME-TIFF when output_format is a tiff format."""
     if isinstance(data, list):
         data0 = data[0]
         positions = []
@@ -45,12 +45,10 @@ def save_image(filename, data, output_format=zarr_extension,
     dimension_order = ''.join(data0.dims)
     pixel_size = si_utils.get_spacing_from_sim(data0)
 
-    if output_format:
-        if 'zar' in output_format:
-            save_ome_zarr(str(filename) + zarr_extension, data, dimension_order, pixel_size,
-                          channels, positions, rotations, compression=compression, ome_version=ome_version,
-                          pyramid_downsample=pyramid_downsample, progress_factory=progress_factory)
-        if 'tif' in output_format:
-            save_ome_tiff(str(filename) + tiff_extension, data.data, dimension_order, pixel_size,
-                          channels, positions, rotation, tile_size=block_size, compression=compression,
-                          pyramid_downsample=pyramid_downsample, npyramid_add=npyramid_add)
+    if 'tif' in (output_format or ''):
+        save_ome_tiff(str(filename) + tiff_extension, data.data, dimension_order, pixel_size,
+                      channels, positions, rotation, tile_size=block_size)
+    else:
+        save_ome_zarr(str(filename) + zarr_extension, data, dimension_order, pixel_size,
+                      channels, positions, rotations, ome_version=ome_version,
+                      pyramid_downsample=2, progress_factory=progress_factory)

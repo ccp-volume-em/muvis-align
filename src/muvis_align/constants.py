@@ -149,7 +149,7 @@ split_grid_margin = 0.05
 # an export block's maximum size (also a zarr export's on-disk chunk size): an export pays a fixed
 # cost per block, while a preview gains nothing from chunks larger than the screen
 default_export_chunk_size = 4096
-# on-screen overview reduction per source, matching create_preview()'s 'preview_scale'
+# on-screen overview reduction per source, when 'preview_scale' is unset
 default_interactive_preview_scale = 16
 # upper bound on a fused preview (about 2000x2000 at 16 bits), or one of several z planes; preview_scale is
 # relative to each source, so the bound is on the result (see image.util.reduce_msims_to_fused_size)

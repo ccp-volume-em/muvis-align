@@ -87,7 +87,7 @@ quarter of the job's memory), so the peak scales with the job: 33.3GB on a 64GB 
   - [x] 2 remove transition (save_video, operation word, transform key)
   - [x] 3 remove match S, n_set_workers, global center/rotation, input_output source_metadata/extra_metadata/labels,
     image/reg_util.py
-  - [ ] 4 fusion.format (ome.zarr | ome.tiff, template dropdown); drop both-formats path, compression, pyramid
+  - [x] 4 fusion.format (ome.zarr | ome.tiff, template dropdown); drop both-formats path, compression, pyramid
     params, fusion.preview/create_preview; tiff uncompressed, always pyramid; check tiff fusion path on data/
   - [ ] 5 run.py project.yml [--verbose] [--debug]; Pipeline runs one project with template defaults; error for old
     files replaces check_operation_layout (metrics stays API-only, not in template)

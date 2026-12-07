@@ -481,7 +481,8 @@ class Interface:
                 # itself against the whole bar
                 operation = self.params['registration'].get('operation', '')
                 fused_name = operation_to_past_participle(operation) if operation else None
-                if self.reg.has_saved_progress(fused_name, zarr_extension):
+                output_format = self.params.get('fusion', {}).get('format') or zarr_extension
+                if self.reg.has_saved_progress(fused_name, output_format):
                     factory.ensure_phases(4)
                 self._show_middle_section()
                 # _show_loaded_project() draws the view, so drawing here would only show the unregistered transform
@@ -669,7 +670,9 @@ class Interface:
         with self._operation_progress('Initialising sources', progress_factory,
                                       phases=3) as progress_factory:
             self._run_off_thread(
-                lambda worker_factory: self.reg.init_progress(output_filename, zarr_extension,
+                lambda worker_factory: self.reg.init_progress(output_filename,
+                                                              self.params.get('fusion', {}).get('format')
+                                                              or zarr_extension,
                                                               progress_factory=worker_factory),
                 progress_factory)
 
@@ -1294,7 +1297,7 @@ class Interface:
                 if pbar is not None:
                     pbar.update(1)
         else:
-            # view_msims hold full pyramids: reduce to create_preview()'s coarse sub-pyramid before fusing
+            # view_msims hold full pyramids: reduce to the preview's coarse sub-pyramid before fusing
             preview_scale = parse_scale(self.params['input_output'].get('preview_scale'),
                                         default=default_interactive_preview_scale)
             with phase(1 / 12, total=1) as pbar, \
@@ -2130,10 +2133,12 @@ class Interface:
         block_size = parse_block_size(self.params['fusion'].get('block_size'))
         # the saves below are on-disk layout only, with no per-block cost, so they always get blocks
         save_block_size = block_size or default_chunk_size
+        output_format = self.params['fusion'].get('format') or zarr_extension
+        is_tiff = ('tif' in output_format)
 
-        fuses_to_zarr = self.reg.fuses_to_zarr(self.params['fusion']['method'],
-                                               self.params['input_output']['registration_dimension'],
-                                               self.extra_metadata)
+        fuses_to_zarr = not is_tiff and self.reg.fuses_to_zarr(self.params['fusion']['method'],
+                                                               self.params['input_output']['registration_dimension'],
+                                                               self.extra_metadata)
         # used once: settings or registration may change before another fusion
         estimate, self._fusion_estimate = getattr(self, '_fusion_estimate', None), None
         nested = (progress_factory or getattr(self, '_running_operation', None)) is not None
@@ -2158,7 +2163,8 @@ class Interface:
                         transform_key=self.get_best_transform_key(),
                         output_spacing=self.params['fusion']['spacing'],
                         dimension=self.params['input_output']['registration_dimension'],
-                        output_filename=output_filename,
+                        # a tiff is written from the fused image below, so fusion writes no zarr for it
+                        output_filename=None if is_tiff else output_filename,
                         block_size=block_size,
                         ome_version=self.params['fusion']['ome_version'],
                         extra_metadata=self.extra_metadata,
@@ -2166,7 +2172,7 @@ class Interface:
                     if not is_saved:
                         # save() takes a single-resolution sim: the pyramid's finest scale
                         save_sim = extract_sims_from_fused(fused_image)
-                        self.reg.save(output_filename, save_sim,
+                        self.reg.save(output_filename, save_sim, format=output_format,
                                       transform_key=self.get_best_transform_key(),
                                       translations0=self.reg.positions,
                                       channels=self.extra_metadata.get('channels', []),
