@@ -32,7 +32,6 @@ import xarray as xr
 from muvis_align.constants import *
 from muvis_align.file.transforms import write_transforms, read_transforms
 from muvis_align.GlobalOptProgress import GlobalOptProgress
-from muvis_align.image.Video import Video
 from muvis_align.image.flatfield import apply_msim_flatfield_model, calc_msims_flatfield_model
 from muvis_align.image.ome_helper import save_image
 from muvis_align.image.ome_zarr_helper import save_ome_multiscale_levels, save_ome_zarr_scene
@@ -344,7 +343,6 @@ class MVSRegistration:
         self.state = RegState.UNINIT
         self.source_transform_key = 'source_metadata'
         self.reg_transform_key = 'registered'
-        self.transition_transform_key = 'transition'
         self.source_metadata = {}
         self.extra_metadata = {}
         self.msims = []
@@ -431,7 +429,6 @@ class MVSRegistration:
         self.global_center = global_center
         self.source_transform_key = 'source_metadata'
         self.reg_transform_key = 'registered'
-        self.transition_transform_key = 'transition'
         self.msims = []
         self.sources = []
         self.state = RegState.INIT
@@ -517,7 +514,6 @@ class MVSRegistration:
         is_3d = (self.sources[0].get_size().get('z', 0) > 1)
         is_stack = self.is_stack
         is_simple_stack = is_stack and not is_3d
-        is_transition = ('transition' in operation)
         is_channel_overlay = (len(channels) > 1)
         if not z_scale:
             z_scale = self.scales[0].get('z', 1)
@@ -614,7 +610,7 @@ class MVSRegistration:
                 fused_msim = msims
                 is_saved = False
 
-            # save_image() and save_video() only accept sims
+            # save_image() only accepts sims
             fused_sims = extract_sims_from_fused(fused_msim)
 
             if not is_saved or 'tif' in output_format:
@@ -640,10 +636,6 @@ class MVSRegistration:
                 image_paths.append(filename)
 
         self.write_ro_crates(image_paths, {'general': self.params_general, **self.params})
-
-        if is_transition:
-            self.save_video(output, msims, fused_msim)
-
         return True
 
     def write_ro_crates(self, image_filenames, params):
@@ -2411,43 +2403,6 @@ class MVSRegistration:
             sources[label] = (levels, dim_order, translation, spatial_dims, affines)
         save_ome_zarr_scene(output_filename, sources, transform_keys, channels, min_length=min_length,
                             compression=compression)
-
-    def save_video(self, output, msims, fused_msim):
-        logging.info('Creating transition video...')
-        sims = [msi_utils.get_sim_from_msim(msim, scale='scale0') for msim in msims]
-        fused_image = extract_sims_from_fused(fused_msim)
-        pixel_size = [si_utils.get_spacing_from_sim(sims[0]).get(dim, 1) for dim in 'xy']
-        params = self.fusion_params.get('transition', {})
-        nframes = params.get('frames', 1)
-        spacing = params.get('spacing', [1.1, 1])
-        scale = params.get('scale', 1)
-        transition_filename = output + 'transition'
-        video = Video(transition_filename + '.mp4', fps=params.get('fps', 1))
-        positions0 = np.array([si_utils.get_origin_from_sim(sim, asarray=True) for sim in sims])
-        center = np.mean(positions0, 0)
-        window = get_image_window(fused_image)
-
-        max_size = None
-        acum = 0
-        for framei in range(nframes):
-            c = (1 - np.cos(framei / (nframes - 1) * 2 * math.pi)) / 2
-            acum += c / (nframes / 2)
-            spacing1 = spacing[0] + (spacing[1] - spacing[0]) * acum
-            for sim, position0 in zip(sims, positions0):
-                transform = param_utils.identity_transform(ndim=2, t_coords=[0])
-                transform[0][:2, 2] += (position0 - center) * spacing1
-                si_utils.set_sim_affine(sim, transform, transform_key=self.transition_transform_key)
-            frame = fusion.fuse(sims, transform_key=self.transition_transform_key).squeeze()
-            frame = float2int_image(normalise_values(frame, window[0], window[1]))
-            frame = cv.resize(np.asarray(frame), None, fx=scale, fy=scale)
-            if max_size is None:
-                max_size = frame.shape[1], frame.shape[0]
-                video.size = max_size
-            frame = image_reshape(frame, max_size)
-            save_tiff(transition_filename + f'{framei:04d}.tiff', frame, None, pixel_size)
-            video.write(frame)
-
-        video.close()
 
     def summary_metrics(self):
         """The registration's metrics over all its pairs, by name; empty without a registration."""

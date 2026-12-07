@@ -84,7 +84,7 @@ quarter of the job's memory), so the peak scales with the job: 33.3GB on a 64GB 
 - **Single project format** (branch `single-project-format`): the project file (Bilayers template) becomes the only
   format for plugin and CLI; `general`/`operations` go. One commit per step, done steps ticked:
   - [x] 1 remove foreground filtering and all register_indices/source_indices re-indexing
-  - [ ] 2 remove transition (save_video, operation word, transform key)
+  - [x] 2 remove transition (save_video, operation word, transform key)
   - [ ] 3 remove match S, n_set_workers, global center/rotation, input_output source_metadata/extra_metadata/labels,
     image/reg_util.py
   - [ ] 4 fusion.format (ome.zarr | ome.tiff, template dropdown); drop both-formats path, compression, pyramid

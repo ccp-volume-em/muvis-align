@@ -39,7 +39,7 @@ PIPELINE_ONLY_SETTINGS = {
     'input_output.labels', 'input_output.extra_metadata', 'input_output.source_metadata', 'input_output.n_set_workers',
     'registration.metrics', 'registration.overlap_threshold',
     'fusion.format', 'fusion.compression', 'fusion.npyramid_add', 'fusion.pyramid_downsample', 'fusion.preview',
-    'fusion.save_images', 'fusion.transition',
+    'fusion.save_images',
 }
 
 
@@ -219,9 +219,9 @@ def test_init_progress_resumes_a_registration_of_the_same_files_only(tmp_path, g
 @pytest.mark.parametrize('fusion_params, expected', [
     ({}, ('', 'native')),
     ({'method': 'average', 'spacing': 'mean'}, ('average', 'mean')),
-    # the plugin's empty choice, and the transition video's own spacing
-    ({'method': 'exclusive', 'spacing': '', 'transition': {'spacing': [0.5, 0]}}, ('exclusive', 'native')),
-], ids=['default', 'spacing', 'transition-spacing'])
+    # the plugin's empty choice
+    ({'method': 'exclusive', 'spacing': ''}, ('exclusive', 'native')),
+], ids=['default', 'spacing', 'empty-spacing'])
 def test_fusion_settings_take_the_plugins_spacing_and_default_to_native(fusion_params, expected):
     reg = MVSRegistration()
     reg.fusion_params = fusion_params

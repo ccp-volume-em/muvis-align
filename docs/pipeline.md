@@ -87,7 +87,7 @@ the run's RO-Crate keeps them, with a warning that the project template lacks th
 `input_output.labels`, `extra_metadata`, `source_metadata` and `n_set_workers`;
 `registration.metrics` and `overlap_threshold`;
 `fusion.format`, `compression`, `npyramid_add`, `pyramid_downsample`, `preview`,
-`save_images` and `transition`.
+and `save_images`.
 
 ## Operation Types
 
@@ -101,7 +101,6 @@ Registers (aligns) images using feature matching or phase correlation.
 
 - `register` - Basic registration
 - `register match LABEL` - Group files by matching a label in filenames, then register each group
-- `transition` - Register using a transition transform between filesets
 - `fuse` / `merge` - Fuse without registering, using the source metadata positions as they are
 
 The operation name also names the output: the verb is written in the past tense, so
@@ -282,7 +281,6 @@ fusion:
 | `pyramid_downsample` | int | `2` | Downsampling factor for pyramid |
 | `preview`            | str | | Preview format; its scale is `input_output.preview_scale` |
 | `save_images`        | bool | `True` | Write the fused image |
-| `transition`         | dict | | A `transition` operation's video: `frames`, `fps`, `spacing`, `scale` |
 
 ### Block size
 
