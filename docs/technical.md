@@ -311,23 +311,17 @@ results = self.register_global(self.pair_msims, params=params)
 
 The parsed OME metadata (axes, units, voxel scale, translations/positions, channels, and coordinate transforms) is preserved in this [`xarray`](https://docs.xarray.dev/)-based `MSIM` (multiscale-spatial-image) representation, where image data remains in labeled dimensions and spatial context is stored as coordinates/attributes. This metadata is propagated through image operations, updated during pairwise/global registration, and carried into fusion/export (for example, OME-Zarr) to preserve physical-space interpretation and multiscale provenance.
 
-The CLI runs the pipeline from a YAML parameter file.
+The CLI runs a project file, as the napari plugin saves it; `Pipeline` fills unset settings with the project
+template's defaults, as the plugin does.
 
 Source: [`run.py`](https://github.com/ccp-volume-em/muvis-align/blob/main/run.py)
 
 ```python
-parser = argparse.ArgumentParser(description=f'muvis-align')
-parser.add_argument('params',
-                    help='The parameters file',
-                    default='resources/params.yml')
-
-args = parser.parse_args()
-print(f'Parameters file: {args.params}')
-with open(args.params, 'r', encoding='utf8') as file:
+with open(args.project, 'r', encoding='utf8') as file:
     params = yaml.safe_load(file)
 
-pipeline = Pipeline(params, params_path=args.params)
-pipeline.run()
+pipeline = Pipeline(params, verbose=args.verbose, debug=args.debug)
+sys.exit(0 if pipeline.run() else 1)
 ```
 
 ---
@@ -369,7 +363,7 @@ The plane-to-plane shifts then apply to every tile in a plane, on top of its wit
 | NCC     | Normalized Cross-Correlation              | Intensity correlation between images                 | -1 to 1 |
 | SSIM    | Structural Similarity Index Measure       | Similarity of local image structures                 | -1 to 1 |
 | ONMI    | Overlapping Normalized Mutual Information | Shared information between overlapping image regions | 0 to 1  |
-| MSE     | Inverse mean squared error (on request: `mse` in the pipeline's `registration.metrics`) | Pixel-wise intensity difference | 0 upwards |
+| MSE     | Inverse mean squared error (on request: `mse` in the registration settings' `metrics`, from Python) | Pixel-wise intensity difference | 0 upwards |
 | Quality | The registration method's own score       | Spearman correlation of the overlap (phase correlation, Elastix, ANTs), or the share of matched points (feature methods, CPD) | -1 to 1, or 0 to 1 |
 
 For the feature methods and CPD the quality is the match rate: the share of feature points whose transformed position

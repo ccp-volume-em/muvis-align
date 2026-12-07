@@ -10,7 +10,6 @@ This guide provides an overview of the Jupyter notebooks included in the muvis-a
 | [stitching2d.ipynb](#stitching2dipynb) | Streamlined 2D stitching | General users |
 | [feature_matching.ipynb](#feature_matchingipynb) | Interactive feature visualization | Method developers |
 | [feature_matching_metrics.ipynb](#feature_matching_metricsipynb) | Feature matching with metrics | Advanced users |
-| [feature_matching_overlay.ipynb](#feature_matching_overlayipynb) | Tile overlap visualization | Debugging |
 | [stitching2d_metrics.ipynb](#stitching2d_metricsipynb) | 2D stitching with metrics | Quality analysis |
 | [stitching2d_split_registration.ipynb](#stitching2d_split_registrationipynb) | Advanced registration control | Parameter optimization |
 | [tile_staging_napari.ipynb](#tile_staging_napariipynb) | Interactive napari visualization | Results inspection |
@@ -214,48 +213,6 @@ register_params = { /* ... */ }
 - **ONMI** (Overlapping Normalized Mutual Information) - 0 to 1, higher is better
 
 **Use Case:** Parameter tuning by iteratively adjusting parameters and checking improvement in metrics
-
----
-
-## feature_matching_overlay.ipynb
-
-**Purpose:** Visualize feature matching between specific tile pairs with overlay
-
-**Best for:** Debugging specific tile pairs and understanding spatial relationships
-
-**Key Features:**
-
-1. **Custom Tile Selection** - Load specific tiles you want to analyze
-2. **Transform Integration** - Load pre-computed transforms from JSON
-3. **Overlay Visualization** - Visual comparison of tiles with estimated alignment
-
-**Main Operations:**
-
-```python
-# Specify exact tiles to compare
-input_path = ['../data/S000/S000_000_000.ome.zarr', 
-              '../data/S001/S001_000_001.ome.zarr']
-extra_metadata = '../aligned_stitched_mappings1.json'  # Pre-computed transforms
-
-reg = MVSRegistration(input_path=input_path, 
-                      extra_metadata=extra_metadata,
-                      output_path='../../output/', 
-                      ui='mpl', 
-                      debug=True)
-reg.file_labels = ['S000_000_000', 'S001_000_001']
-sims = reg.init_data()
-norm_sims, _ = reg.preprocess(sims)
-
-# Visualize overlap
-overlap1, overlap2, sims_pixel_space = get_overlap_images(norm_sims[0], norm_sims[1], 
-                                                           reg.source_transform_key)
-```
-
-**Use Case:** 
-
-- Verify if pre-computed registrations are correct
-- Inspect specific problematic tile pairs
-- Validate transformation matrices from previous runs
 
 ---
 

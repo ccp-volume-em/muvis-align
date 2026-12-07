@@ -1,0 +1,16 @@
+# Folders S001, S002, ... as sections of one volume; tiles without stage metadata placed from their filename numbers.
+input_output:
+  input_path: /data/S???/*.tiff
+  output_path: ../../stitched/
+  source_scale_x: 0.004
+  source_scale_y: 0.004
+  source_position_x: fn[-2]*24
+  source_position_y: fn[-3]*24
+  source_position_z: fn[-4]               # each folder's number: its own z plane
+pre_processing:
+  scale: 4                                # register on a 4x downscaled copy
+registration:
+  operation: register
+  method: orb
+  transform_type: translation
+  pairing: split                          # each section's tiles first, then the sections to each other

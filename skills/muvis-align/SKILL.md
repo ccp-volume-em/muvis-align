@@ -1,6 +1,6 @@
 ---
 name: muvis-align
-description: Register (stitch/align) and fuse microscopy image tiles, z-sections or channels with muvis-align, from a pipeline YAML file or from Python. Use when asked to stitch tiles, align a stack, register channels, fuse to OME-Zarr/OME-TIFF, write or fix a muvis-align parameter file, or script muvis-align from Python.
+description: Register (stitch/align) and fuse microscopy image tiles, z-sections or channels with muvis-align, from a project YAML file or from Python. Use when asked to stitch tiles, align a stack, register channels, fuse to OME-Zarr/OME-TIFF, write or fix a muvis-align project file, or script muvis-align from Python.
 ---
 
 # Using muvis-align
@@ -17,10 +17,10 @@ avoid the common mistakes; look settings up there rather than guessing names.
 
 | Situation | Use |
 |---|---|
-| Batch / cluster run, reproducible settings | Pipeline YAML, run with `python run.py params.yml` from a checkout, or `Pipeline` from Python |
-| Calling from your own Python code with your settings | `Pipeline(params_dict).run()` |
+| Batch / cluster run, reproducible settings | A project file, run with `python run.py project.yml` from a checkout, or `Pipeline` from Python |
+| Calling from your own Python code with your settings | `Pipeline(project_dict).run()` |
 | Inspecting intermediate results (pairs, mappings) step by step | `MVSRegistration` - see [python-api.md](references/python-api.md) |
-| A person wants to look, preview pairs, fix a pair by hand | The napari plugin (*Plugins > muvis-align*) - same settings as a project file |
+| A person wants to look, preview pairs, fix a pair by hand | The napari plugin (*Plugins > muvis-align*) - it saves the same project file |
 
 Install: for the plugin, from the [napari hub](https://napari-hub.org/plugins/muvis-align) (in napari:
 *Plugins > Install/Uninstall Plugins...*, search `muvis-align`). For scripts: `pip install muvis-align`
@@ -28,37 +28,36 @@ Install: for the plugin, from the [napari hub](https://napari-hub.org/plugins/mu
 `pip install "muvis-align @ git+https://github.com/ccp-volume-em/muvis-align"`. `run.py` is in the repository, not the
 installed package: from an installed package, use the Python form below.
 
-## Parameter file shape
+## Project file shape
+
+The napari plugin saves this file, and `run.py` runs it. A setting left out takes the plugin's default.
 
 ```yaml
-general:
-  logging:
-    verbose: true            # log to the console as well as log/muvis-align.log
-  break_on_error: false
-operations:                  # run in order; each has the napari project file's sections
-- input_output:
-    input_path: data/S000/*.zarr        # glob, folder (its files; a .zarr folder is one image), or a list of these
-    output_path: ../stitched/           # RELATIVE TO THE INPUT DIRECTORY (see pitfalls)
-    overwrite: true
-  pre_processing: {}                    # optional: scale, normalisation, gaussian_sigma, flatfield_quantiles
-  registration:
-    operation: register                 # register | register match <LABEL> | fuse/merge (no registration)
-    method: phase_correlation           # phase_correlation | sift | orb | cpd | elastix | ants
-    transform_type: translation         # translation | rigid | similarity | affine
-    pairing: orthogonal                 # orthogonal (tile grid) | stack (consecutive sections)
-  fusion:
-    format: ome.zarr                    # ome.zarr | ome.tiff | "ome.zarr, ome.tiff"
+input_output:
+  input_path: data/S000/*.zarr        # glob, folder (its files; a .zarr folder is one image), or a list of these
+  output_path: ../stitched/           # RELATIVE TO THE INPUT DIRECTORY (see pitfalls)
+  overwrite: true
+pre_processing: {}                    # optional: scale, normalisation, gaussian_sigma, flatfield_quantiles
+registration:
+  operation: register                 # register | fuse/merge (no registration)
+  method: phase_correlation           # phase_correlation | sift | orb | cpd | elastix | ants
+  transform_type: translation         # translation | rigid | similarity | affine
+  pairing: orthogonal                 # orthogonal (tile grid) | stack (consecutive sections) | split (sections)
+fusion:
+  format: ome.zarr                    # ome.zarr | ome.tiff
 ```
 
 With `input_output: registration_dimension: c`, the images are channels on one grid: each `input_path` list item
 is one channel (its tiles fused together); a single item is split by the files' metadata channel label, or one
 channel per file if they share it.
 
-Settings sit in the four sections `input_output`, `pre_processing`, `registration`, `fusion`. Keys at the
-top level of an operation (`operation`, `input`, `output`) are an old layout and raise an error.
+Settings sit in the four sections `input_output`, `pre_processing`, `registration`, `fusion`, at the top level of
+the file. The former layout (`general` and a list of `operations`, or `operation`/`input`/`output` at the top
+level) raises an error.
 
-Worked examples in [examples/](examples/): `stitch_2d.yml` (tile grid), `match_sets.yml` (one registration
-per section/folder), `stack.yml` (align a z-stack), `merge_no_registration.yml` (fuse at stage positions).
+Run it with `python run.py project.yml` (`--verbose` to log to the console as well, `--debug` for external
+libraries). Worked examples in [examples/](examples/): `stitch_2d.yml` (tile grid), `sections_volume.yml`
+(sections of one volume), `stack.yml` (align a z-stack), `merge_no_registration.yml` (fuse at stage positions).
 
 From Python, the same settings as a dict:
 
@@ -66,9 +65,9 @@ From Python, the same settings as a dict:
 import yaml
 from muvis_align.Pipeline import Pipeline
 
-with open('params.yml', encoding='utf8') as file:
+with open('project.yml', encoding='utf8') as file:
     params = yaml.safe_load(file)
-ok = Pipeline(params).run()     # True if no operation raised; runs in the calling thread
+ok = Pipeline(params, verbose=True).run()     # True if the run raised no error
 ```
 
 ## Choosing settings
@@ -90,15 +89,16 @@ ok = Pipeline(params).run()     # True if no operation raised; runs in the calli
 - **Large data**: `pre_processing.scale` (e.g. `4` or `1um`) registers on a downscaled copy; fusion stays at
   full resolution. Leave `fusion.block_size` unset - it is sized against the available memory. In the plugin
   the setting is also on the Registration tab, so its preview registration can be tried at different downscales.
-- **Several sections/folders in one run**: `operation: register match S` groups files by a path part made of `S` and a
-  number (e.g. a folder `S001`), and `{S}` in `output_path` names each group's output.
+- **Several sections/folders in one run**: give each section its own z position, e.g. `source_position_z: fn[-4]`
+  for a folder `S001`, and `pairing: split`: each section's tiles are registered together, then the sections to
+  each other, into one volume. Several separate datasets are several project files, each run on its own.
 
 ## Pitfalls
 
 - `output_path` is joined to the input directory: `input_path: /data/run1/*.tif` with `output_path: out/`
   writes to `/data/run1/out/`. Give an absolute path to write elsewhere. Keep the trailing `/`.
 - The output is named after the operation in the past tense: `register` writes `registered.ome.zarr`.
-- `overwrite: false` (the pipeline default) skips work whose output exists; set `true` when re-running.
+- `overwrite: false` skips work whose output exists; the default is `true`.
 - `NotEnoughOverlapError` ("Not enough overlap between views") with `sift`/`orb` usually means too few
   pairs found matches, not that tiles do not overlap: set `registration.gaussian_sigma` (e.g. 2) and
   `normalisation: true`, or check the positions with `merge` first.
@@ -118,5 +118,5 @@ The output folder holds, next to the image:
   every setting used, for reproducing the run; `source-images.csv` lists the sources. The crate (RO-Crate 1.3)
   records `fusion.license`, a licence URL: CC BY 4.0 by default, or another Creative Commons / Open Data Commons
   licence from the plugin's dropdown.
-- The log (`general.logging.filename`, default `log/muvis-align.log`) reports skipped operations, matched file
-  counts and errors. `Pipeline.run()` returning False means an operation raised.
+- The log (`log/muvis-align.log`; `run.py --verbose` echoes it to the console) reports a skipped run, file
+  counts and errors. `Pipeline.run()` returning False means the run raised.

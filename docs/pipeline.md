@@ -2,92 +2,55 @@
 
 ## Overview
 
-The muvis-align pipeline is command-line driven and uses YAML parameter files to configure all operations. The main entry point is `run.py`.
-
-For interactive work - loading a dataset, previewing pairs and fused results, and
-watching progress as it runs - see the [napari plugin](napari_guide.md). Both use the
-same settings: each operation of a pipeline file has the sections of a plugin project
-file (`input_output`, `pre_processing`, `registration`, `fusion`), with the names the
-project template gives them. The pipeline file adds the run's `general` settings and
-can list several operations.
+The command-line pipeline, `run.py`, runs a project file: the same YAML file the
+[napari plugin](napari_guide.md) saves. Set a project up interactively - load the dataset,
+preview pairs and the fused result - then run it on a cluster without a display, or write
+the file by hand.
 
 ## Basic Usage
 
 ```bash
-python run.py resources/params_test_2d.yml
+python run.py project.yml
 ```
 
-Where `resources/params_test_2d.yml` is your parameter configuration file.
+| Option | Description |
+|--------|-------------|
+| `--verbose` | muvis-align's own logging, echoed to the console as well as the log file (`log/muvis-align.log`). Also turns on the dask progress bar and per-phase timing |
+| `--debug` | External libraries (`multiview_stitcher`, `zarr`) at `DEBUG` level |
 
-## Parameter File Structure
+The exit code is 0 unless the run raised an error, so a job or script sees a failed run as one.
 
-The parameter file uses YAML format with two main sections:
+## Project File Structure
 
-### 1. General Configuration (`general`)
-
-Settings of the run itself: logging and error handling.
+A project file has four sections, with the names the project template gives them:
+`input_output`, `pre_processing`, `registration` and `fusion`. A setting left out takes
+the template's default, as in the plugin.
 
 ```yaml
-general:
-  logging:
-    verbose: True
-    debug: False
-    filename: log/muvis-align.log
-    format: '%(asctime)s %(levelname)s: %(message)s'
-  break_on_error: False
-  metadata_summary: False
+input_output:
+  input_path: data/S000/*.zarr
+  output_path: ../../output/stitched/
+  overwrite: True
+registration:
+  operation: register
+  pairing: orthogonal
+  transform_type: rigid
+  method: sift
+  gaussian_sigma: 1
+  normalisation: True
+  max_keypoints: 5000
+fusion:
+  format: ome.zarr
 ```
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `break_on_error` | bool | `False` | Stop on first error (vs. continue) |
-| `metadata_summary` | bool | `False` | Print metadata summary for each fileset |
+A file in a former layout - with `general` and a list of `operations`, or with
+`operation`, `input` or `output` at its top level - is refused with an error saying how
+to convert it: give each former operation its own project file, and use `--verbose` and
+`--debug` instead of the `general` settings.
 
-#### Logging options:
-
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `filename` | str | Log file path (default: `log/muvis-align.log`) |
-| `format` | str | Log message format string |
-| `verbose` | bool | muvis-align's own logging, echoed to the console as well as the log file. Also turns on the dask progress bar and per-phase timing |
-| `debug` | bool | External libraries (`multiview_stitcher`, `zarr`) at `DEBUG` level |
-
-### 2. Operations (`operations`)
-
-List of processing operations to run sequentially, each in the project template's sections.
-
-```yaml
-operations:
-  - input_output:
-      input_path: data/S000/*.zarr
-      output_path: ../../output/stitched/
-      overwrite: True
-    registration:
-      operation: register
-      pairing: orthogonal
-      transform_type: rigid
-      method: sift
-      gaussian_sigma: 1
-      normalisation: True
-      max_keypoints: 5000
-      inlier_threshold_factor: 0.05
-      max_trials: 1000
-      ransac_iterations: 3
-      metrics: [ncc, ssim, onmi]
-      n_parallel_pairwise_regs: 1
-    fusion:
-      format: ome.zarr
-```
-
-An operation in the former layout (`operation`, `input` or `output` at its top level) is
-refused with an error naming the sections to use instead.
-
-A few settings have no field in the plugin. They go in the section they belong to, and
-the run's RO-Crate keeps them, with a warning that the project template lacks them:
-`input_output.labels`, `extra_metadata`, `source_metadata` and `n_set_workers`;
-`registration.metrics` and `overlap_threshold`;
-`fusion.format`, `compression`, `npyramid_add`, `pyramid_downsample`, `preview`,
-and `save_images`.
+To run several projects, run each one: for example
+`for project in projects/*.yml; do python run.py "$project"; done`, or a Slurm array job
+with one project per task.
 
 ## Operation Types
 
@@ -100,14 +63,15 @@ Registers (aligns) images using feature matching or phase correlation.
 **Variants:**
 
 - `register` - Basic registration
-- `register match LABEL` - Group files by matching a label in filenames, then register each group
 - `fuse` / `merge` - Fuse without registering, using the source metadata positions as they are
 
 The operation name also names the output: the verb is written in the past tense, so
 `register` writes `registered.ome.zarr` and `fuse` writes `fused.ome.zarr`.
 
 3D registration is not a separate variant - it follows from the data. Sources with a
-real z extent are registered in 3D.
+real z extent are registered in 3D. Sections - sources at different z positions, e.g. from
+`source_position_z: fn[-4]` - are registered as one volume: each section's tiles together,
+then the sections to each other (`pairing: split`, as in the plugin).
 
 Registering a z-stack is asked for with `pairing: stack`, not by the operation - see
 the pairing strategies under [Registration Configuration](#registration-configuration).
@@ -126,7 +90,6 @@ input_output:
   input_path: data/S000/*.zarr        # File path pattern (supports wildcards), or a list of paths
   output_path: ../../output/stitched/ # Output directory
   overwrite: True                     # Overwrite existing output (default False)
-  clear: False                        # Clear the output directory before processing
   source_position_x: source           # Where each position, scale and rotation comes from
   source_position_y: source
   source_scale_x: '0.004'
@@ -134,8 +97,6 @@ input_output:
   normalise_rotated_positions: False
   preview_scale: 16                   # Preview downscale factor, or a physical size such as 1um
   channels_table: {label: [DAPI, GFP], color: ['(0, 0, 1)', '(0, 1, 0)']}
-  labels: [tile_00_00, tile_00_01]    # Optional: custom labels for input files
-  n_set_workers: 1                    # File sets of a `match` operation run at once
 ```
 
 **Source position, scale and rotation** (`source_position_x/y/z`, `source_scale_x/y/z`,
@@ -147,11 +108,6 @@ input_output:
 - a value or expression, e.g. `fn[-3]*24` (see [Parameter Resolution](#parameter-resolution))
 
 `normalise_rotated_positions` straightens a rotated tile grid.
-
-What no field holds goes in `input_output.source_metadata`: flags such as `global center`
-(the centre over all file sets of a `match` operation; `global` also needs
-`metadata_summary: True`), per-file values, or a metadata file (`.json`/`.csv`).
-`input_output.extra_metadata` holds further metadata such as a z `scale`, or a metadata file.
 
 #### Registration Configuration
 
@@ -177,20 +133,16 @@ registration:
   transform_type: rigid
 
   # Pairing strategy
-  pairing: orthogonal       # orthogonal, stack; unset = multiview-stitcher's own pairing
+  pairing: orthogonal       # orthogonal, stack, split; default = multiview-stitcher's own pairing
 
   # Global resolution method
   groupwise_resolution_method: global_optimization  # or other methods
 
   # Quality filtering
   post_registration_quality_threshold: 0.5  # pairs at this quality or below are left out of the global solve
-  overlap_threshold: 0.5    # Minimum overall overlap required to proceed
 
   # Parallel processing
   n_parallel_pairwise_regs: 1
-
-  # Output metrics
-  metrics: [ncc, ssim, onmi]  # Metrics to compute
 ```
 
 **Registration Methods:**
@@ -217,6 +169,8 @@ The packages of these last three are installed with `muvis-align[all]`.
 - `orthogonal` - Pair orthogonal tiles (X-Y grid), avoiding diagonal / very small overlaps
 - `stack` - Treat the sources as a z-stack: pair consecutive views, and promote them to
   3D where the rest of the pipeline needs it
+- `split` - Register each z plane's (or channel's) tiles together first, then the stitched planes or channels
+  against each other
 - unset - Use multiview-stitcher's own default pairing
 
 The plugin preselects `orthogonal`: multiview-stitcher's own pairing adds corner-only diagonal pairs, on which a
@@ -226,7 +180,8 @@ feature method such as SIFT can fit an arbitrary rotation that throws tiles far 
 alternative to `orthogonal`, not a modifier on it: a stack is never paired
 orthogonally. It max-projects z to register the pairs in 2D.
 
-**Metrics:**
+**Metrics:** the plugin's metrics table, or `metrics` in the registration settings passed from
+[Python](notebooks.md), adds image metrics over each registered overlap:
 
 - `ncc` - Normalized Cross Correlation
 - `ssim` - Structural Similarity Index
@@ -250,13 +205,9 @@ Combine registered images into a single output, and write it.
 fusion:
   method: average          # average, exclusive, additive, compose
   spacing: native          # native, mean, min, max
-  format: ome.zarr
+  format: ome.zarr          # ome.zarr or ome.tiff
   block_size: [4096, 4096]
   ome_version: '0.5'
-  compression: null
-  npyramid_add: 4
-  pyramid_downsample: 2
-  preview: ome.zarr
 ```
 
 **Fusion Methods:**
@@ -273,14 +224,9 @@ fusion:
 |----------------------|------|---------|-------------|
 | `method`             | str | `average` | Fusion method, as above |
 | `spacing`            | str | `native` | Output pixel size: `native` (each level at the sources' own pixel sizes, never upsampled; written to zarr only, else `mean`), `mean`, `min` (highest resolution) or `max` (lowest resolution) |
-| `format`             | str | `ome.zarr` | Output format: `ome.zarr` or `ome.tiff` (or both: `ome.zarr, ome.tiff`) |
+| `format`             | str | `ome.zarr` | Output format: `ome.zarr` or `ome.tiff`. A TIFF is uncompressed, with pyramid levels halving as the OME-Zarr's do |
 | `block_size`         | list | | Block size for the output `[x, y]` or `[x, y, z]`. Leave unset to size it automatically - see [Block size](#block-size) |
-| `ome_version`        | str | `'0.5'` | OME-Zarr version to write: `'0.4'` or `'0.5'` |
-| `compression`        | str/list | | Compression method(s) |
-| `npyramid_add`       | int | `0` | Number of pyramid levels to add |
-| `pyramid_downsample` | int | `2` | Downsampling factor for pyramid |
-| `preview`            | str | | Preview format; its scale is `input_output.preview_scale` |
-| `save_images`        | bool | `True` | Write the fused image |
+| `ome_version`        | str | `'0.5'` | OME-Zarr version to write: `'0.4'`, `'0.5'` or `'0.6'` |
 
 ### Block size
 
@@ -302,64 +248,59 @@ The size actually used is written to the log, so a run can be checked after the 
 ## Complete Example: 2D Stitching
 
 ```yaml
-general:
-  logging:
-    verbose: True
-
-operations:
-  - input_output:
-      input_path: data/S000/*.zarr
-      output_path: ../../output/stitched/
-      overwrite: True
-    registration:
-      operation: register
-      pairing: orthogonal
-      transform_type: rigid
-      method: sift
-      max_keypoints: 5000
-      gaussian_sigma: 1
-      normalisation: True
-      metrics: [ncc, ssim]
-    fusion:
-      format: ome.zarr
+input_output:
+  input_path: data/S000/*.zarr
+  output_path: ../../output/stitched/
+  overwrite: True
+registration:
+  operation: register
+  pairing: orthogonal
+  transform_type: rigid
+  method: sift
+  max_keypoints: 5000
+  gaussian_sigma: 1
+  normalisation: True
+fusion:
+  format: ome.zarr
 ```
 
 ## Advanced Examples
 
-### Multi-Dataset Registration with Matching
+### Sections as One Volume
 
 ```yaml
-operations:
-  - input_output:
-      input_path: /data/S???/*.tiff
-      output_path: ../../stitched/S{S}/
-      source_scale_x: 0.004
-      source_scale_y: 0.004
-      source_position_x: fn[-2]*24
-      source_position_y: fn[-3]*24
-    registration:
-      operation: register match S
-      method: orb
-      pairing: orthogonal
-      transform_type: translation
+input_output:
+  input_path: /data/S???/*.tiff
+  output_path: ../../stitched/
+  source_scale_x: 0.004
+  source_scale_y: 0.004
+  source_position_x: fn[-2]*24
+  source_position_y: fn[-3]*24
+  source_position_z: fn[-4]
+registration:
+  operation: register
+  method: orb
+  pairing: split
+  transform_type: translation
 ```
 
-Registers files from multiple directories (S001, S002, etc.) separately, using `{S}` placeholder in output path.
+The tiles of folders S001, S002, ... are placed by the numbers in their filenames, each
+folder on its own z plane: each section's tiles are registered together, then the
+sections to each other, into one volume.
 
 ### Stack Registration
 
 ```yaml
-operations:
-  - input_output:
-      input_path: ./registered.ome.zarr
-      output_path: ../../aligned/
-    pre_processing:
-      scale: 4
-    registration:
-      operation: register
-      pairing: stack
-      method: orb
-      transform_type: rigid
+input_output:
+  input_path: ./registered.ome.zarr
+  output_path: ../../aligned/
+pre_processing:
+  scale: 4
+registration:
+  operation: register
+  pairing: stack
+  method: orb
+  transform_type: rigid
 ```
 
 Registers slices as a z-stack, pairing them consecutively (N to N+1, N+1 to N+2, ...).
@@ -367,28 +308,28 @@ Registers slices as a z-stack, pairing them consecutively (N to N+1, N+1 to N+2,
 ### Multi-Channel Registration
 
 ```yaml
-operations:
-  - input_output:
-      input_path:
-        - /data/channel0_registered.ome.zarr
-        - /data/channel1_registered.ome.zarr
-      output_path: /output/fused/
-    pre_processing:
-      normalisation: single
-    registration:
-      operation: register
-      method: ants
-      channel: 0  # Register using first channel
+input_output:
+  input_path:
+    - /data/channel0_registered.ome.zarr
+    - /data/channel1_registered.ome.zarr
+  output_path: /output/fused/
+  registration_dimension: c
+pre_processing:
+  normalisation: single
+registration:
+  operation: register
+  method: ants
+  channel: 0  # Register using first channel
 ```
 
 Combines multiple channels using registration from a specific channel.
 
 ## Running the Pipeline
 
-1. **Create a parameter file** (e.g., `params.yml`)
+1. **Save a project file** from the plugin, or write one (e.g., `project.yml`)
 2. **Run the pipeline:**
    ```bash
-   python run.py params.yml
+   python run.py project.yml
    ```
 
 3. **Check the log file** for progress and errors:
@@ -400,7 +341,7 @@ On a Slurm cluster, [`run_pipeline.sh`](https://github.com/ccp-volume-em/muvis-a
 runs the same command as a batch job:
 
 ```bash
-sbatch run_pipeline.sh params.yml
+sbatch run_pipeline.sh project.yml
 ```
 
 The job's CPUs, memory and time limit are the `#SBATCH` lines at the top of the script; its `ml` and `conda` lines
@@ -412,7 +353,7 @@ The script's 64G is enough for a 34,000-tile project.
 
 After successful registration:
 
-- `registered.ome.zarr` - Registered & fused output image (named after the operation)
+- `registered.ome.zarr` (or `registered.ome.tiff`) - Registered & fused output image (named after the operation)
 - `mappings.json` / `mappings.csv` - Final registration mappings
 - `pair_mappings.json` - Per-pair registration mappings; with split pairing also each group pair's, marked
   `"kind": "split_group"`
@@ -433,8 +374,6 @@ After successful registration:
 
 ## Parameter Resolution
 
-Parameters can use placeholders based on filename:
+Source position, scale and rotation can be expressions of the numbers in each filename:
 
-- `{S}` - Matches numeric values from filename (e.g., from S001)
-- `fn[-3]` (or `filename[-3]`) - Access the numbers in the filename by position
-- Custom metadata patterns for position/scale resolution
+- `fn[-3]` (or `filename[-3]`) - the filename's numbers by position, e.g. `fn[-3]*24`

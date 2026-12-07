@@ -86,8 +86,7 @@ fusion:
   ome_version: '0.5'
 ```
 
-This is not the `general`/`operations` parameter file the
-[command-line pipeline](pipeline.md) takes.
+The [command-line pipeline](pipeline.md) runs the same file: `python run.py project.yml`.
 
 ## 2. Input output
 

@@ -35,4 +35,4 @@ ml purge
 ml Anaconda3
 source /camp/apps/eb/software/Anaconda/conda.env.sh
 conda activate muvis-align-env
-python run.py $1
+python run.py "$@"

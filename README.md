@@ -68,12 +68,12 @@ and CPD), use:
 pip install "muvis-align[all]"
 ```
 
-The command-line script, example parameter files and notebooks are in this repository,
+The command-line script, example project files and notebooks are in this repository,
 not the pip package: see the [documentation](https://ccp-volume-em.github.io/muvis-align/).
 
 ### For AI coding agents
 
-A skill teaches coding agents to use muvis-align: choosing settings, writing parameter files and calling it
+A skill teaches coding agents to use muvis-align: choosing settings, writing project files and calling it
 from Python. In Claude Code:
 
 ```

@@ -2,28 +2,24 @@
 
 Two levels. Prefer the first; use the second only to inspect or change intermediate results.
 
-## Whole operations: `Pipeline`
+## A whole project: `Pipeline`
 
-`Pipeline` takes the parameter file's content as a dict (`general` + `operations`) and runs each operation as
-the YAML pipeline does, including `match` groups, the RO-Crate and all result files.
+`Pipeline` takes a project file's content as a dict and runs it as `run.py` does: settings left out take the
+plugin's defaults, and it writes the RO-Crate and all result files.
 
 ```python
 from muvis_align.Pipeline import Pipeline
 
 params = {
-    'general': {'logging': {'filename': 'log/stitch.log', 'verbose': True}},
-    'operations': [{
-        'input_output': {'input_path': '/data/run1/*.ome.tif', 'output_path': 'stitched/', 'overwrite': True},
-        'registration': {'operation': 'register', 'method': 'phase_correlation',
-                         'transform_type': 'translation', 'pairing': 'orthogonal'},
-        'fusion': {'format': 'ome.zarr'},
-    }],
+    'input_output': {'input_path': '/data/run1/*.ome.tif', 'output_path': 'stitched/', 'overwrite': True},
+    'registration': {'operation': 'register', 'method': 'phase_correlation',
+                     'transform_type': 'translation', 'pairing': 'orthogonal'},
+    'fusion': {'format': 'ome.zarr'},
 }
-ok = Pipeline(params).run()     # blocks; False if any operation raised (details in the log)
+ok = Pipeline(params, verbose=True).run()     # blocks; False if the run raised (details in the log)
 ```
 
-`Pipeline` is a `threading.Thread`: `.run()` runs in the calling thread, `.start()` + `.join()` in a new one.
-It sets up logging to `general.logging.filename`.
+It logs to `log/muvis-align.log`; `verbose` echoes that to the console, `debug` logs external libraries too.
 
 ## Step by step: `MVSRegistration`
 

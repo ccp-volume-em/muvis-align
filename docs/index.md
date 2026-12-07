@@ -62,7 +62,7 @@ Or, with napari and Qt, and the optional registration methods (Elastix, ANTs and
 pip install "muvis-align[all]"
 ```
 
-The command-line script (`run.py`), the example parameter files (`resources/`) and the
+The command-line script (`run.py`), the example project files (`resources/`) and the
 notebooks (`notebooks/`) are in the [source repository](https://github.com/ccp-volume-em/muvis-align),
 not the pip package, so clone it to use those.
 
@@ -134,11 +134,11 @@ flowchart LR
 | | |
 |---|---|
 | **[napari plugin](napari_guide.md)** | Load a dataset, inspect the source layout, preview a single pair or the fused result, and run each step interactively. This is what to use to work out the parameters; on a cluster it needs no install (see the [quick start](#quick-start-in-your-browser)). |
-| **[Command-line pipeline](pipeline.md)** | A YAML parameter file describing one or more operations, run with `python run.py params.yml`. This is what to use for batch and cluster runs. |
+| **[Command-line pipeline](pipeline.md)** | A project file, as the plugin saves it, run with `python run.py project.yml`. This is what to use for batch and cluster runs. |
 | **[Jupyter notebooks](notebooks.md)** | The registration classes driven step by step from Python, from a complete pipeline to feature-matching and overlap visualisation. This is what to use to script a custom workflow or look inside a registration. |
 
-The plugin and the pipeline keep separate configuration files, so a project set up in
-the plugin is not directly a pipeline parameter file.
+The plugin and the pipeline share one project file: a project set up in the plugin runs
+as it is with `python run.py project.yml`.
 
 The plugin can also run in a container, shown in the browser through Xpra: see
 [where the napari plugin runs](#where-the-napari-plugin-runs).
@@ -149,7 +149,7 @@ The plugin can also run in a container, shown in the browser through Xpra: see
 2. Open the napari plugin and follow the [step-by-step guide](napari_guide.md)
    to set up a project and work out your parameters. To try it first, open a
    [sample](napari_guide.md#following-along-on-the-sample) from **File → Open Sample → muvis-align**.
-3. For batch runs, copy one of the example parameter files under `resources/` and run it
+3. For batch runs, run the project file the plugin saved (or one of the examples under `resources/`)
    with the [command-line pipeline](pipeline.md).
 4. To work from Python, start with `pipeline.ipynb` in the [notebooks](notebooks.md).
 
