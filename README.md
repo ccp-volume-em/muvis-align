@@ -3,6 +3,7 @@
 <img src="https://raw.githubusercontent.com/ccp-volume-em/muvis-align/main/docs/images/muvis-align-logo.png" alt="muvis-align logo" width="160" align="right">
 
 [![License MIT](https://img.shields.io/github/license/ccp-volume-em/muvis-align?color=green)](https://github.com/ccp-volume-em/muvis-align/raw/main/LICENSE.md)
+[![DOI](https://zenodo.org/badge/github/852659782.svg)](https://doi.org/10.5281/zenodo.24926726)
 [![PyPI](https://img.shields.io/pypi/v/muvis-align.svg?color=green)](https://pypi.org/project/muvis-align)
 [![Python Version](https://img.shields.io/pypi/pyversions/muvis-align.svg?color=green)](https://python.org)
 [![tests](https://github.com/ccp-volume-em/muvis-align/actions/workflows/test_and_deploy.yml/badge.svg)](https://github.com/ccp-volume-em/muvis-align/actions/workflows/test_and_deploy.yml)
@@ -91,6 +92,10 @@ the coverage at least stays the same before you submit a pull request.
 
 Though completely human-designed and created, generative AI coding assistants were used in developing this software, including tests and documentation.
 All changes are directed and approved by a maintainer, and checked by automated tests where applicable.
+
+## Citation
+
+If you use muvis-align in your work, please cite it via its Zenodo DOI: [10.5281/zenodo.24926726](https://doi.org/10.5281/zenodo.24926726).
 
 ## License
 
