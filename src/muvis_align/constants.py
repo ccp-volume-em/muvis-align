@@ -189,3 +189,5 @@ registration_method_params = {
     'max_trials': ('feature',),
     'ransac_iterations': ('feature',),
 }
+# the share of sources that must overlap another for a run to register them
+min_overlap_fraction = 0.5

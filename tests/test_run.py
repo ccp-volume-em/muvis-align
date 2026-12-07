@@ -8,7 +8,7 @@ import yaml
 from multiview_stitcher import msi_utils
 from multiview_stitcher import spatial_image_utils as si_utils
 
-from muvis_align.MVSRegistration import MVSRegistration, RegState, check_operation_layout
+from muvis_align.MVSRegistration import MVSRegistration, RegState, check_project_layout
 from muvis_align.file.project_yaml import get_unknown_params
 from muvis_align.file.resources import get_project_template
 from muvis_align.Pipeline import Pipeline
@@ -28,51 +28,53 @@ test_filenames = [
 def test(resource_file, tmp_path):
     with open(os.path.join('resources', resource_file), 'r', encoding='utf8') as file:
         params = yaml.safe_load(file)
-    params['operations'][0]['input_output']['output_path'] = tmp_path.as_posix() + '/'
+    params['input_output']['output_path'] = tmp_path.as_posix() + '/'
 
     pipeline = Pipeline(params)
     assert pipeline.run()
 
 
-SKILL_EXAMPLES = sorted(glob.glob('skills/muvis-align/examples/*.yml'))
-PIPELINE_ONLY_SETTINGS = {
-    'registration.metrics', 'registration.overlap_threshold',
-    'fusion.save_images',
-}
+PROJECT_FILES = sorted(glob.glob('skills/muvis-align/examples/*.yml') + glob.glob('resources/*.yml'))
 
 
-@pytest.mark.parametrize('example_file', SKILL_EXAMPLES, ids=os.path.basename)
-def test_skill_examples_use_only_known_settings(example_file):
+@pytest.mark.parametrize('project_file', PROJECT_FILES)
+def test_project_files_use_only_known_settings(project_file):
     # the published skill's examples are copied by users: a renamed setting must fail here, not silently there
     template = get_section_dict(get_project_template(), ['inputs', 'parameters', 'display_only', 'outputs'])
-    with open(example_file, 'r', encoding='utf8') as file:
+    with open(project_file, 'r', encoding='utf8') as file:
         params = yaml.safe_load(file)
 
-    assert set(params) <= {'general', 'operations'}
-    for operation_params in params['operations']:
-        check_operation_layout(operation_params)
-        assert set(get_unknown_params(template, operation_params)) <= PIPELINE_ONLY_SETTINGS
+    check_project_layout(params)
+    assert get_unknown_params(template, params) == []
 
 
-@pytest.mark.parametrize('outcomes, expected', [
-    ([True, False], True),          # an operation skipped on purpose (e.g. its output exists) is no error
-    ([True, ValueError('bad')], False),
-])
-def test_a_run_succeeds_only_if_no_operation_raised(tmp_path, monkeypatch, outcomes, expected):
-    params = {'general': {'logging': {'filename': (tmp_path / 'log.log').as_posix()}},
-              'operations': [{'input_output': {'input_path': 'unused'}, 'registration': {'operation': 'register'}}
-                             for _ in outcomes]}
-    pipeline = Pipeline(params)
-    results = iter(outcomes)
+@pytest.mark.parametrize('outcome, expected', [
+    (False, True),          # skipped on purpose (e.g. its output exists) is no error
+    (ValueError('bad'), False),
+], ids=['skipped', 'raised'])
+def test_a_run_succeeds_only_if_it_raised_no_error(monkeypatch, outcome, expected):
+    import muvis_align.Pipeline as pipeline_module
+    monkeypatch.setattr(pipeline_module, 'init_logging', lambda **kwargs: None)
+    pipeline = Pipeline({'input_output': {'input_path': 'unused'}})
 
-    def run_operation(operation_params):
-        outcome = next(results)
+    def run(self):
         if isinstance(outcome, Exception):
             raise outcome
         return outcome
-    monkeypatch.setattr(pipeline, 'run_operation', run_operation)
+    monkeypatch.setattr(pipeline_module.MVSRegistration, 'init_params', lambda self, params, **kwargs: True)
+    monkeypatch.setattr(pipeline_module.MVSRegistration, 'run', run)
 
     assert pipeline.run() == expected
+
+
+def test_the_pipeline_fills_unset_settings_with_the_template_defaults(monkeypatch):
+    import muvis_align.Pipeline as pipeline_module
+    monkeypatch.setattr(pipeline_module, 'init_logging', lambda **kwargs: None)
+
+    pipeline = Pipeline({'input_output': {'input_path': 'unused'}, 'fusion': {'format': 'ome.tiff'}})
+
+    assert pipeline.params['fusion']['format'] == 'ome.tiff'
+    assert pipeline.params['fusion']['method'] and pipeline.params['registration']['operation'] == 'register'
 
 
 def registered_from_resource(output_path):
@@ -137,11 +139,10 @@ def test_fuse_channel_overlay_real_pyramid_matches_trivial_wrap():
     # depend on fusing the real pyramid or a trivial single-level wrap
     with open(os.path.join('resources', 'params_test_2d.yml'), 'r', encoding='utf8') as file:
         params = yaml.safe_load(file)
-    operation_params = params['operations'][0]
-    operation_params['input_output']['channels_table'] = {'label': [f'ch{index}' for index in range(4)]}
+    params['input_output']['channels_table'] = {'label': [f'ch{index}' for index in range(4)]}
 
     reg = MVSRegistration()
-    reg.init_params(params['general'], operation_params)
+    reg.init_params(params)
     reg.init_data()
 
     sims = [msi_utils.get_sim_from_msim(msim, scale='scale0') for msim in reg.msims]
@@ -234,12 +235,11 @@ def test_fusion_writes_only_the_chosen_format(tmp_path, output_format):
 
     with open(os.path.join('resources', 'params_test_2d.yml'), 'r', encoding='utf8') as file:
         params = yaml.safe_load(file)
-    operation_params = params['operations'][0]
-    operation_params['registration']['operation'] = 'fuse'
-    operation_params['input_output']['output_path'] = tmp_path.as_posix() + '/'
-    operation_params['fusion'] = {'format': output_format}
+    params['registration']['operation'] = 'fuse'
+    params['input_output']['output_path'] = tmp_path.as_posix() + '/'
+    params['fusion'] = {'format': output_format}
     reg = MVSRegistration()
-    reg.init_params(params['general'], operation_params)
+    reg.init_params(params)
 
     reg.run()
 

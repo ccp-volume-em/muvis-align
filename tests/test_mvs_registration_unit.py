@@ -150,10 +150,8 @@ def test_init_params_reads_the_project_sections():
         "registration": {"operation": "register", "method": "phase", "pairing": "stack"},
         "fusion": {"method": "max"},
     }
-    general = {"ui": "napari", "verbose": True, "debug": True}
-
     with patch.object(registration, "init", return_value=True) as init:
-        result = registration.init_params(general, params, label="sample")
+        result = registration.init_params(params, verbose=True, debug=True)
 
     assert result is True
     assert registration.preprocess_params == {"scale": 2}
@@ -162,12 +160,16 @@ def test_init_params_reads_the_project_sections():
     assert (kwargs["operation"], kwargs["input_path"], kwargs["output_path"], kwargs["pairing"]) == (
         "register", "images/*.tif", "results/", "stack")
     assert kwargs["source_metadata"] == {"position": {"x": "source invert"}, "norm": True}
-    assert (kwargs["overwrite"], kwargs["clear"], kwargs["label"], kwargs["verbose"]) == (True, False, "sample", True)
+    assert (kwargs["overwrite"], kwargs["verbose"], kwargs["debug"]) == (True, True, True)
 
 
-def test_init_params_refuses_the_former_layout():
+@pytest.mark.parametrize("params", [
+    {"operation": "register", "input": "images/*.tif"},
+    {"general": {}, "operations": [{"input_output": {"input_path": "images/*.tif"}}]},
+], ids=["operation", "operations-list"])
+def test_init_params_refuses_a_former_layout(params):
     with pytest.raises(ValueError, match="former layout"):
-        MVSRegistration().init_params({}, {"operation": "register", "input": "images/*.tif"})
+        MVSRegistration().init_params(params)
 
 
 def _make_msims(count=1, size=8, pixel_size=1.0):
@@ -458,7 +460,7 @@ def test_output_exists_supports_zarr_and_regular_files(tmp_path):
     [
         (True, None, RegState.FUSED),
         (False, "mappings.json", RegState.GLOBAL_REG),
-        (False, "pairs.json", RegState.PAIRS_REG),
+        (False, "pair_mappings.json", RegState.PAIRS_REG),
     ],
 )
 def test_check_progress_uses_most_advanced_available_state(
@@ -466,10 +468,6 @@ def test_check_progress_uses_most_advanced_available_state(
 ):
     registration = MVSRegistration()
     registration.output = "output/"
-    registration.input_output_params = {
-        "pair_mappings": "pairs.json",
-        "mappings": "mappings.json",
-    }
 
     def path_exists(path):
         return existing_path is not None and path.endswith(existing_path)

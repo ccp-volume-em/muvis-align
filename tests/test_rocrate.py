@@ -38,7 +38,7 @@ def test_write_ro_crates_passes_the_run_to_fair_metadata_integration(tmp_path, m
     monkeypatch.setattr(registration_module, 'create_ro_crate',
                         lambda *args, **kwargs: calls.setdefault('run', []).append((args, kwargs)))
     reg, output_dir = make_registration(tmp_path, metrics={'ncc': 0.75})
-    params = {'general': {'verbose': True}, 'registration': {'method': 'orb'},
+    params = {'registration': {'method': 'orb'},
               'fusion': {'license': 'https://spdx.org/licenses/CC0-1.0'}}
 
     reg.write_ro_crates(['registered.ome.zarr', 'registered.ome.tiff'], params)

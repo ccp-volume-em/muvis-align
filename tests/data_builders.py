@@ -151,16 +151,15 @@ def prepared_registration(input_path, output_path, preprocess=True):
 
 
 def registration_from_resource(resource_file, output_path=None):
-    """An MVSRegistration initialised from a resources/ project file: (registration, its first operation's params)."""
+    """An MVSRegistration initialised from a resources/ project file: (registration, the project's params)."""
     import yaml
     from muvis_align.MVSRegistration import MVSRegistration
 
     with open(Path('resources') / resource_file, 'r', encoding='utf8') as file:
         params = yaml.safe_load(file)
-    operation_params = params['operations'][0]
     if output_path is not None:
-        operation_params['input_output']['output_path'] = Path(output_path).as_posix() + '/'
+        params['input_output']['output_path'] = Path(output_path).as_posix() + '/'
     registration = MVSRegistration()
-    registration.init_params(params['general'], operation_params)
+    registration.init_params(params)
     registration.init_data()
-    return registration, operation_params
+    return registration, params

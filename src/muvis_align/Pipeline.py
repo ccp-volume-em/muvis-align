@@ -1,53 +1,36 @@
 import logging
-from threading import Thread
-from tqdm import tqdm
 
-from muvis_align.MVSRegistration import MVSRegistration, check_operation_layout
+from muvis_align.MVSRegistration import MVSRegistration, check_project_layout
+from muvis_align.file.project_yaml import get_template_params, update_params
+from muvis_align.file.resources import get_project_template
 from muvis_align.logging import init_logging
+from muvis_align.ui.bilayers_util import get_section_dict
 
 
-class Pipeline(Thread):
-    def __init__(self, params):
-        super().__init__()
-        self.params = params
-
-        self.params_general = params['general']
-        params_logging = self.params_general.get('logging', {})
-        log_filename = params_logging.get('filename', 'log/muvis-align.log')
-        log_format = params_logging.get('format', '%(asctime)s %(levelname)s: %(message)s')
-        self.verbose = params_logging.get('verbose', False)
-        self.debug = params_logging.get('debug', False)
-        init_logging(log_filename, log_format, verbose=self.verbose, debug=self.debug)
+class Pipeline:
+    """Runs a project file's registration and fusion from the command line, as the plugin would."""
+    def __init__(self, params, verbose=False, debug=False):
+        check_project_layout(params)
+        template = get_section_dict(get_project_template(), ['inputs', 'parameters', 'display_only', 'outputs'])
+        # unset settings take the template's defaults, as the plugin gives them
+        self.params = update_params(get_template_params(template), params)
+        self.verbose = verbose
+        self.debug = debug
+        init_logging(verbose=verbose, debug=debug)
 
     def run(self):
-        """Run every operation; True if none raised an error (an operation skipped on purpose is no error)."""
-        break_on_error = self.params_general.get('break_on_error', False)
-        errors = 0
-        for operation_params in tqdm(self.params['operations']):
-            error = False
-            input_path = operation_params.get('input_output', {}).get('input_path')
-            logging.info(f'Input: {input_path}')
-            try:
-                self.run_operation(operation_params)
-            except Exception as e:
-                logging.exception(f'Error processing: {input_path}')
-                print(f'Error processing: {input_path}: {e}')
-                error = True
-                errors += 1
-
-            if error and break_on_error:
-                break
-
-        if errors:
-            logging.error(f'Done: {errors} of {len(self.params["operations"])} operations failed')
-        else:
-            logging.info('Done!')
-        return errors == 0
-
-    def run_operation(self, params):
-        check_operation_layout(params)
-        mvs_registration = MVSRegistration()
-        if not mvs_registration.init_params(params_general=self.params_general, params=params):
-            logging.warning(f'Skipping: no files in {params.get("input_output", {}).get("input_path")}')
+        """Run the project; True if it raised no error (a project skipped for having no files is no error)."""
+        input_path = self.params.get('input_output', {}).get('input_path')
+        logging.info(f'Input: {input_path}')
+        try:
+            mvs_registration = MVSRegistration()
+            if mvs_registration.init_params(self.params, verbose=self.verbose, debug=self.debug):
+                mvs_registration.run()
+            else:
+                logging.warning(f'Skipping: no files in {input_path}')
+        except Exception as error:
+            logging.exception(f'Error processing: {input_path}')
+            print(f'Error processing: {input_path}: {error}')
             return False
-        return mvs_registration.run()
+        logging.info('Done!')
+        return True

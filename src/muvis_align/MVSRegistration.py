@@ -24,7 +24,6 @@ import networkx as nx
 import numpy as np
 import os.path
 from pathlib import Path
-import shutil
 from skimage.transform import resize
 import warnings
 import xarray as xr
@@ -179,18 +178,20 @@ def resolve_registration_channel(msim, channel, chosen=None):
     return label
 
 
-def check_operation_layout(params):
-    """Raise for an operation in the CLI's former layout, which the project template's sections replaced."""
-    old_keys = sorted({'operation', 'input', 'output', 'preprocessing', 'source_metadata'} & set(params))
+def check_project_layout(params):
+    """Raise for settings in a former layout: a list of operations with general settings, or an operation's own."""
+    old_keys = sorted({'general', 'operations', 'operation', 'input', 'output', 'preprocessing', 'source_metadata'}
+                      & set(params))
     if old_keys:
-        raise ValueError(f'Operation settings in the former layout ({", ".join(old_keys)}): give them in the '
-                         f'sections input_output, pre_processing, registration and fusion, as a project file has them')
+        raise ValueError(f'Settings in a former layout ({", ".join(old_keys)}): a project file has only the sections '
+                         f'input_output, pre_processing, registration and fusion. Give each former operation its own '
+                         f'project file, and use run.py --verbose/--debug instead of the general settings')
 
 
 class MVSRegistration:
     def __init__(self, operation='register', label='', input_path=None, output_path=None,
                  source_metadata={}, extra_metadata={},
-                 overwrite=True, clear=False, ui='', verbose=False, debug=False):
+                 overwrite=True, ui='', verbose=False, debug=False):
         # set here as well as in init(): an instance may never have init() called on it
         self.verbose = verbose
         self.logging_dask = self.verbose
@@ -200,7 +201,7 @@ class MVSRegistration:
         if input_path is not None:
             self.init(operation=operation, label=label, input_path=input_path, output_path=output_path,
                       source_metadata=source_metadata, extra_metadata=extra_metadata,
-                      overwrite=overwrite, clear=clear, ui=ui, verbose=verbose, debug=debug)
+                      overwrite=overwrite, ui=ui, verbose=verbose, debug=debug)
 
     @property
     def msims(self):
@@ -377,28 +378,22 @@ class MVSRegistration:
     def is_fused(self):
         return self.state.value >= RegState.FUSED.value
 
-    def init_params(self, params_general, params, label='', input_path=None):
-        """A CLI operation: its settings in the project template's sections (input_output, pre_processing,
-        registration, fusion), as a project file has them, with the run's general settings."""
-        check_operation_layout(params)
-        self.params_general = params_general
+    def init_params(self, params, verbose=False, debug=False):
+        """A project's settings, in the project template's sections (input_output, pre_processing, registration,
+        fusion)."""
+        check_project_layout(params)
         self.params = params
         self.input_output_params = params.get('input_output', {})
         self.preprocess_params = params.get('pre_processing', {})
         self.register_params = params.get('registration', {})
         self.fusion_params = params.get('fusion', {})
         input_output = self.input_output_params
-        if input_path is None:
-            input_path = input_output.get('input_path')
-
-        return self.init(operation=self.register_params.get('operation', ''), label=label, input_path=input_path,
+        return self.init(operation=self.register_params.get('operation', ''), input_path=input_output.get('input_path'),
                          pairing=self.register_params.get('pairing', ''),
                          output_path=input_output.get('output_path'),
                          source_metadata=source_metadata_from_params(input_output),
                          extra_metadata=extra_metadata_from_params(input_output),
-                         overwrite=input_output.get('overwrite', False), clear=input_output.get('clear', False),
-                         ui=params_general.get('ui', ''),
-                         verbose=params_general.get('verbose', False), debug=params_general.get('debug', False))
+                         overwrite=input_output.get('overwrite', False), verbose=verbose, debug=debug)
 
     @property
     def is_stack(self):
@@ -408,9 +403,8 @@ class MVSRegistration:
 
     def init(self, operation='', label='', input_path=None, input_labels=None, output_path=None,
              source_metadata={}, extra_metadata={},
-             overwrite=True, clear=False, ui='', verbose=False, debug=False, pairing=''):
+             overwrite=True, ui='', verbose=False, debug=False, pairing=''):
         self.overwrite = overwrite
-        self.clear = clear
         self.ui = ui
         self.verbose = verbose
         self.debug = debug
@@ -451,8 +445,6 @@ class MVSRegistration:
         try:
             self.output = os.path.join(self.input_dir, output_path)    # preserve trailing slash: do not use os.path.normpath()
             output_dir = os.path.dirname(self.output)
-            if self.clear:
-                shutil.rmtree(output_dir, ignore_errors=True)
             if not os.path.exists(output_dir):
                 os.makedirs(output_dir, exist_ok=True)
         except Exception as e:
@@ -477,7 +469,6 @@ class MVSRegistration:
         channels = extra_metadata.get('channels', []) if isinstance(extra_metadata, dict) else []
         normalise_orientation = 'norm' in source_metadata
         fusion_params = self.fusion_params
-        overlap_threshold = self.register_params.get('overlap_threshold', 0.5)
 
         output_format = fusion_params.get('format') or zarr_extension
         is_tiff = ('tif' in output_format)
@@ -531,7 +522,7 @@ class MVSRegistration:
         _, has_overlaps = self.validate_overlap(msims, file_labels, is_stack=is_simple_stack,
                                                 expect_large_overlap=is_simple_stack or is_channel_overlay)
         overall_overlap = np.mean(has_overlaps)
-        if overall_overlap < overlap_threshold:
+        if overall_overlap < min_overlap_fraction:
             raise ValueError(f'Not enough overlap: {overall_overlap * 100:.1f}%')
 
         if not self.is_global_registered() or self.overwrite:
@@ -546,7 +537,7 @@ class MVSRegistration:
                 logging.info(metrics['summary'])
                 self.save_mappings_csv(mappings, normalise_orientation=normalise_orientation)
                 self.save_residuals(results['residual_errors'])
-                self.write_ro_crates([], {'general': self.params_general, **self.params})
+                self.write_ro_crates([], self.params)
 
                 for reg_label, reg_item in reg_result.items():
                     if isinstance(reg_item, dict):
@@ -597,7 +588,7 @@ class MVSRegistration:
                           block_size=output_block_size, ome_version=output_ome_version)
         image_paths = [output_filename + (tiff_extension if is_tiff else zarr_extension)]
 
-        self.write_ro_crates(image_paths, {'general': self.params_general, **self.params})
+        self.write_ro_crates(image_paths, self.params)
         return True
 
     def write_ro_crates(self, image_filenames, params):
@@ -830,8 +821,8 @@ class MVSRegistration:
     def has_saved_progress(self, output_filename=None, output_format=None):
         """Whether there is a saved registration to resume: the files check_progress() reads, without changing
         the state. Without an output filename only the mappings are checked."""
-        pair_mappings_filename = self.output + self.input_output_params.get('pair_mappings', default_pair_mappings_name)
-        mappings_filename = self.output + self.input_output_params.get('mappings', default_mappings_name)
+        pair_mappings_filename = self.output + default_pair_mappings_name
+        mappings_filename = self.output + default_mappings_name
         return bool((output_filename and self.output_exists(output_filename, output_format))
                     or os.path.exists(mappings_filename)
                     or os.path.exists(pair_mappings_filename))
@@ -839,9 +830,9 @@ class MVSRegistration:
     def saved_progress_paths(self, output=None):
         """The saved registration's existing files, in this run's output or another (e.g. before init() has run)."""
         output = os.path.join(output, '') if output else self.output
-        paths = [output + self.input_output_params.get('pair_mappings', default_pair_mappings_name),
-                 output + self.input_output_params.get('mappings', default_mappings_name),
-                 output + self.input_output_params.get('mappings', default_mappings_tabular_name),
+        paths = [output + default_pair_mappings_name,
+                 output + default_mappings_name,
+                 output + default_mappings_tabular_name,
                  output + metrics_name,
                  output + residuals_name]
         return [path for path in set(paths) if os.path.exists(path)]
@@ -853,8 +844,8 @@ class MVSRegistration:
         logging.info(f'Saved registration in {output or self.output} discarded')
 
     def check_progress(self, output_filename, output_format):
-        pair_mappings_filename = self.output + self.input_output_params.get('pair_mappings', default_pair_mappings_name)
-        mappings_filename = self.output + self.input_output_params.get('mappings', default_mappings_name)
+        pair_mappings_filename = self.output + default_pair_mappings_name
+        mappings_filename = self.output + default_mappings_name
         if self.output_exists(output_filename, output_format):
             self.state = RegState.FUSED
         elif os.path.exists(mappings_filename):
@@ -863,8 +854,8 @@ class MVSRegistration:
             self.state = RegState.PAIRS_REG
 
     def init_progress(self, output_filename, output_format, progress_factory=None):
-        pair_mappings_filename = self.output + self.input_output_params.get('pair_mappings', default_pair_mappings_name)
-        mappings_filename = self.output + self.input_output_params.get('mappings', default_mappings_name)
+        pair_mappings_filename = self.output + default_pair_mappings_name
+        mappings_filename = self.output + default_mappings_name
         metrics_filename = self.output + metrics_name
         self.check_progress(output_filename, output_format)
 
@@ -1270,8 +1261,7 @@ class MVSRegistration:
         pairwise_reg_func_kwargs = None
 
         if not method:
-            method = params.get('method',
-                                params.get('name', ''))
+            method = params.get('method', '')
         method = method.lower()
         method_kind = registration_method_kind(method)
 
@@ -2185,7 +2175,7 @@ class MVSRegistration:
         self.save_pair_mappings(pair_mappings, qualities, bboxes)
 
     def save_pair_mappings(self, mappings, qualities, bboxes):
-        pair_mappings_filename = self.output + self.input_output_params.get('pair_mappings', default_pair_mappings_name)
+        pair_mappings_filename = self.output + default_pair_mappings_name
         output_mappings = {}
         for keys, mapping in mappings.items():
             label_key = json.dumps([self.filenames[keys[0]], self.filenames[keys[1]]])
@@ -2205,7 +2195,7 @@ class MVSRegistration:
     def save_group_pair_mappings(self):
         """Split pairing's group (e.g. section) pairs added to the pair mappings file, keyed by their labels and marked
         by kind, replacing those of an earlier run."""
-        pair_mappings_filename = self.output + self.input_output_params.get('pair_mappings', default_pair_mappings_name)
+        pair_mappings_filename = self.output + default_pair_mappings_name
         output_mappings = import_json(pair_mappings_filename) if os.path.exists(pair_mappings_filename) else {}
         output_mappings = {key: value for key, value in output_mappings.items()
                            if value.get('kind') != split_group_pair_kind}
@@ -2216,7 +2206,7 @@ class MVSRegistration:
         export_json(pair_mappings_filename, output_mappings)
 
     def save_mappings(self, mappings):
-        mappings_filename = self.output + self.input_output_params.get('mappings', default_mappings_name)
+        mappings_filename = self.output + default_mappings_name
         output_mappings = {self.filenames[int(key)]: np.array(mapping.sel(t=0)).tolist()
                            for key, mapping in mappings.items()}
         write_transforms(mappings_filename, output_mappings, self.source_transform_key, self.reg_transform_key)
@@ -2224,7 +2214,7 @@ class MVSRegistration:
     def save_mappings_csv(self, mappings, normalise_orientation=False):
         data = []
         mappings_header = ['id',' filename', 'x_pixels', 'y_pixels', 'z_pixels', 'x', 'y', 'z', 'rotation']
-        mappings_filename = self.output + self.input_output_params.get('mappings', default_mappings_tabular_name)
+        mappings_filename = self.output + default_mappings_tabular_name
         for label, filename, msim, mapping, scale, position, rotation \
                 in zip(self.file_labels, self.filenames, self.msims, mappings.values(), self.scales, self.positions, self.rotations):
             if not normalise_orientation:
