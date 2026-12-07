@@ -10,11 +10,14 @@ def save_image(filename, data, output_format=zarr_extension,
                verbose=False, progress_factory=None):
     """Write data as one OME-Zarr, or as one OME-TIFF when output_format is a tiff format. A multiscale `data`
     (such as a fused OME-Zarr read back) is written as a TIFF with its own levels."""
-    levels = None
+    levels, level_spacings = None, None
     if isinstance(data, xr.DataTree):
-        scale_keys = msi_utils.get_sorted_scale_keys(data)
-        levels = [msi_utils.get_sim_from_msim(data, scale=scale_key).data for scale_key in scale_keys]
-        data = msi_utils.get_sim_from_msim(data, scale=scale_keys[0])
+        level_sims = [msi_utils.get_sim_from_msim(data, scale=scale_key)
+                      for scale_key in msi_utils.get_sorted_scale_keys(data)]
+        levels = [level_sim.data for level_sim in level_sims]
+        level_spacings = [round_significants(si_utils.get_spacing_from_sim(level_sim)['x'],
+                                             pixel_size_significant_digits) for level_sim in level_sims]
+        data = level_sims[0]
     if isinstance(data, list):
         data0 = data[0]
         positions = []
@@ -49,14 +52,16 @@ def save_image(filename, data, output_format=zarr_extension,
             data = data.chunk(chunks=chunking)
 
     dimension_order = ''.join(data0.dims)
-    pixel_size = si_utils.get_spacing_from_sim(data0)
+    pixel_size = {dim: round_significants(spacing, pixel_size_significant_digits)
+                  for dim, spacing in si_utils.get_spacing_from_sim(data0).items()}
 
     if 'tif' in (output_format or ''):
         if isinstance(data, list):
             raise ValueError('Compose keeps each source as it is, which only an OME-Zarr scene holds: '
                              'choose OME-Zarr as the fusion format')
         save_ome_tiff(str(filename) + tiff_extension, data.data, dimension_order, pixel_size,
-                      channels, positions, rotation, tile_size=block_size, levels=levels, progress_factory=progress_factory)
+                      channels, positions, rotation, tile_size=block_size, levels=levels, level_spacings=level_spacings,
+                      progress_factory=progress_factory)
     else:
         save_ome_zarr(str(filename) + zarr_extension, data, dimension_order, pixel_size,
                       channels, positions, rotations, ome_version=ome_version,

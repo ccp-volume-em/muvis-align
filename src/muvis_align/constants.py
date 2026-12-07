@@ -14,6 +14,8 @@ fusion_temp_suffix = '.tmp'
 default_ome_zarr_version = '0.5'
 
 default_chunk_size = 1024
+# a pixel size worked out from coordinates is exact to this, past it is floating point noise
+pixel_size_significant_digits = 10
 try:
     # the process' cpuset reflects a SLURM job's allocation; os.cpu_count() reports the whole node
     _available_cpus = len(os.sched_getaffinity(0))

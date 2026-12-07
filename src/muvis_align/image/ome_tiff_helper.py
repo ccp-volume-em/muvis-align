@@ -339,18 +339,25 @@ def iterate_tiles(data, tile_size, progress=None):
 
 
 def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], positions=[], rotation=None,
-                  tile_size=None, levels=None, progress_factory=None):
+                  tile_size=None, levels=None, level_spacings=None, progress_factory=None):
     """An uncompressed pyramidal OME-TIFF, written a row of tiles at a time. Its levels are `levels` (level 0 first,
-    such as a fused OME-Zarr's) where given, else `data` halving as the OME-Zarr export's levels do."""
+    such as a fused OME-Zarr's, with their x pixel sizes `level_spacings`) where given, else `data` halving as the
+    OME-Zarr export's levels do."""
     if levels:
+        level_spacings = level_spacings or [pixel_size['x'] * levels[0].shape[-1] / level.shape[-1]
+                                            for level in levels]
         # a level scaled in z too has no place in a TIFF, whose sub-resolutions are per plane
-        levels = [level for level in levels if tuple(level.shape[:-2]) == tuple(levels[0].shape[:-2])]
+        kept = [(level, spacing) for level, spacing in zip(levels, level_spacings)
+                if tuple(level.shape[:-2]) == tuple(levels[0].shape[:-2])]
+        levels, level_spacings = [level for level, _ in kept], [spacing for _, spacing in kept]
     else:
         sizes_yx = {dim: data.shape[dimension_order.index(dim)] for dim in 'yx'}
         npyramid_add = len(calc_pyramid_level_factors(sizes_yx, pyramid_downsample=2, min_size=default_chunk_size))
         levels = [data]
         for _ in range(npyramid_add):
             levels.append(halve_yx(levels[-1]))
+        # resizing spans the whole extent, so a level's pixel size follows its width
+        level_spacings = [pixel_size['x'] * data.shape[-1] / level.shape[-1] for level in levels]
     ome_metadata, resolution0, resolution_unit0 = create_tiff_metadata(pixel_size, dimension_order,
                                                                        channels, positions, rotation, is_ome=True)
     # as if no tile were empty
@@ -362,8 +369,7 @@ def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], posi
     total_rows = sum(int(np.prod(level.shape[:-1])) for level in levels)
     with TiffWriter(filename, bigtiff=bigtiff) as writer, \
          progress_phase(progress_factory, total=total_rows, desc='Writing OME-TIFF') as progress:
-        for index, level in enumerate(levels):
-            level_spacing = pixel_size['x'] * levels[0].shape[-1] / level.shape[-1]
+        for index, (level, level_spacing) in enumerate(zip(levels, level_spacings)):
             step = f'Writing OME-TIFF {index + 1}/{nlevels} @ {print_significants(level_spacing, 3)} µm'
             logging.info(f'{step} ({level.shape[-1]} x {level.shape[-2]} pixels)')
             # named on the bar as the fusion names its levels

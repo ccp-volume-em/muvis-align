@@ -33,7 +33,8 @@ except Exception as e:
 from muvis_align.constants import (default_chunk_size, default_contrast_limits_max_tasks,
                                    default_export_chunk_size, default_fusion_block_bytes,
                                    default_fusion_chunk_bytes, default_preview_max_bytes,
-                                   default_preview_max_volume_bytes, fusion_stack_arrays)
+                                   default_preview_max_volume_bytes, fusion_stack_arrays,
+                                   pixel_size_significant_digits)
 from muvis_align.util import *
 
 
@@ -1440,6 +1441,8 @@ def calc_output_properties_from_views(views, output_spacing_method=None, z_scale
     elif 'min' in output_spacing_method:
         output_spacing = {dim: min([spacing[dim] for spacing in spacings]) for dim in dims}
 
+    output_spacing = {dim: round_significants(float(spacing), pixel_size_significant_digits)
+                      for dim, spacing in output_spacing.items()}
     if z_scale and 'z' in dims and not is_3d:
         output_spacing['z'] = z_scale
     stack = fusion.calc_stack_properties_from_view_properties_and_params(
@@ -1452,7 +1455,8 @@ def calc_output_properties_from_views(views, output_spacing_method=None, z_scale
             z_shape = len(z_origins)
         elif not z_scale:
             # a size-1 z reports a spacing of 1.0: sections closer than that would all land in the first plane
-            output_properties['spacing']['z'] = float(np.min(np.diff(z_values)))
+            output_properties['spacing']['z'] = round_significants(float(np.min(np.diff(z_values))),
+                                                                   pixel_size_significant_digits)
         output_properties['shape']['z'] = z_shape
     return output_properties
 
@@ -1518,7 +1522,7 @@ def extract_z_scale(positions, scales=None):
         if len(z_positions) > 1:
             diffs = np.diff(sorted(set(z_positions)))
             if len(diffs) > 0:
-                z_scale = min(diffs)
+                z_scale = round_significants(float(min(diffs)), pixel_size_significant_digits)
     return z_scale
 
 
