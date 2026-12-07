@@ -12,7 +12,7 @@ designed for datasets in the terabyte range, and reads and writes the
 
 ![A registered sample in the muvis-align napari plugin](images/napari/registered.png)
 
-## Quick start in your browser
+## HPC installation: local browser access
 
 With an account on a Slurm cluster (HPC) that has Apptainer, you can use the napari plugin in your web browser
 without installing Python or muvis-align yourself: it runs on the cluster, in a container.
@@ -45,7 +45,8 @@ Your cluster's support team can tell you the login node's name and whether Appta
 ### From napari
 
 The simplest way: in [napari](https://napari.org/), open **Plugins → Install/Uninstall Plugins...**, search for
-`muvis-align` and install it. It is listed on the [napari hub](https://napari-hub.org/plugins/muvis-align).
+`muvis-align` and install it.
+It is also listed on the [napari hub](https://napari-hub.org/plugins/muvis-align).
 
 ### With pip
 
