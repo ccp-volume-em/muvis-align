@@ -42,6 +42,13 @@ Your cluster's support team can tell you the login node's name and whether Appta
 
 ## Installation
 
+### From napari
+
+The simplest way: in [napari](https://napari.org/), open **Plugins → Install/Uninstall Plugins...**, search for
+`muvis-align` and install it. It is listed on the [napari hub](https://napari-hub.org/plugins/muvis-align).
+
+### With pip
+
 muvis-align needs Python 3.12 or later.
 
 ```bash
@@ -62,9 +69,7 @@ not the pip package, so clone it to use those.
 
 ### On your own machine
 
-In [napari](https://napari.org/), open **Plugins → Install/Uninstall Plugins...**, search for `muvis-align` and
-install it from the [napari hub](https://napari-hub.org/plugins/muvis-align). napari, the plugin and your data are all
-on your own machine.
+Install the plugin [from napari](#from-napari): napari, the plugin and your data are all on your own machine.
 
 ```mermaid
 flowchart LR
