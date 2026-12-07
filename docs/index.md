@@ -109,7 +109,7 @@ flowchart LR
 
 On a Slurm cluster with Apptainer, `xpra-connect.sh` on your own machine builds the container on the cluster,
 starts it in a job and opens napari in your browser through an ssh tunnel; your data stays on the cluster's storage.
-See the [quick start](#quick-start-in-your-browser).
+See the [quick start](#hpc-installation-local-browser-access).
 
 ```mermaid
 flowchart LR
@@ -133,7 +133,7 @@ flowchart LR
 
 | | |
 |---|---|
-| **[napari plugin](napari_guide.md)** | Load a dataset, inspect the source layout, preview a single pair or the fused result, and run each step interactively. This is what to use to work out the parameters; on a cluster it needs no install (see the [quick start](#quick-start-in-your-browser)). |
+| **[napari plugin](napari_guide.md)** | Load a dataset, inspect the source layout, preview a single pair or the fused result, and run each step interactively. This is what to use to work out the parameters; on a cluster it needs no install (see the [quick start](#hpc-installation-local-browser-access)). |
 | **[Command-line pipeline](pipeline.md)** | A project file, as the plugin saves it, run with `python run.py project.yml`. This is what to use for batch and cluster runs. |
 | **[Jupyter notebooks](notebooks.md)** | The registration classes driven step by step from Python, from a complete pipeline to feature-matching and overlap visualisation. This is what to use to script a custom workflow or look inside a registration. |
 
@@ -145,7 +145,7 @@ The plugin can also run in a container, shown in the browser through Xpra: see
 
 ## Getting started
 
-1. Install as above, or without Python use the [quick start](#quick-start-in-your-browser) on a cluster.
+1. Install as above, or without Python use the [quick start](#hpc-installation-local-browser-access) on a cluster.
 2. Open the napari plugin and follow the [step-by-step guide](napari_guide.md)
    to set up a project and work out your parameters. To try it first, open a
    [sample](napari_guide.md#following-along-on-the-sample) from **File → Open Sample → muvis-align**.
