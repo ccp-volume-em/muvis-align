@@ -363,7 +363,8 @@ def save_ome_tiff(filename, data, dimension_order, pixel_size, channels=[], posi
     with TiffWriter(filename, bigtiff=bigtiff) as writer, \
          progress_phase(progress_factory, total=total_rows, desc='Writing OME-TIFF') as progress:
         for index, level in enumerate(levels):
-            step = f'Writing OME-TIFF {index + 1}/{nlevels}'
+            level_spacing = pixel_size['x'] * levels[0].shape[-1] / level.shape[-1]
+            step = f'Writing OME-TIFF {index + 1}/{nlevels} @ {print_significants(level_spacing, 3)} µm'
             logging.info(f'{step} ({level.shape[-1]} x {level.shape[-2]} pixels)')
             # named on the bar as the fusion names its levels
             set_step = getattr(progress_factory, 'set_step', None)
