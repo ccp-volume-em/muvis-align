@@ -42,6 +42,56 @@ ACTIONS = {
 }
 
 
+def answer_message_boxes(show_boxes=0, state=None, press=None):
+    """Answer the plugin's confirmations and notices: a modal box would wait for a user who is not there.
+    With press, a shown box is answered by press(box, button) clicking a button (that one, or another)."""
+    original_exec = QMessageBox.exec
+
+    def answered(kind, reply):
+        def answer(_parent, title, text, *_args, **_kwargs):
+            logging.info(f'capture: {kind} {title!r}: {text!r} -> {reply}')
+            if show_boxes:
+                if state is not None:
+                    state['step'] = f'box {kind}'
+                box = QMessageBox(getattr(QMessageBox.Icon, kind.capitalize()), title, text)
+                box.setStandardButtons(QMessageBox.Yes | QMessageBox.No if kind == 'question' else QMessageBox.Ok)
+                # above the viewer, which is kept on top for the screenshots
+                box.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+                # still never waits on a user: the box closes itself
+                if press is None:
+                    QTimer.singleShot(int(show_boxes * 1000), box.accept)
+                else:
+                    QTimer.singleShot(0, lambda: press(box, box.button(reply)))
+                original_exec(box)
+                if press is not None:
+                    return box.standardButton(box.clickedButton())
+            return reply
+        return staticmethod(answer)
+    for kind, reply in (('question', QMessageBox.Yes), ('information', QMessageBox.Ok),
+                        ('warning', QMessageBox.Ok), ('critical', QMessageBox.Ok)):
+        setattr(interface_module.QMessageBox, kind, answered(kind, reply))
+
+    # a box with its own buttons: closed unanswered, as with the window's close button
+    def closed(box):
+        logging.info(f'capture: box {box.text()!r} -> closed')
+        return 0
+    interface_module.QMessageBox.exec = closed
+
+
+def end_process():
+    # ended here, not by the interpreter: its shutdown has hung in native code after napari closed (on Windows
+    # even os._exit, which still runs the libraries' detach code - TerminateProcess does not)
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    if sys.platform == 'win32':
+        kernel32 = ctypes.windll.kernel32
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel32.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        kernel32.TerminateProcess(kernel32.GetCurrentProcess(), 0)
+    os._exit(0)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('project')
@@ -82,31 +132,7 @@ def main():
         owner = getattr(interface_module, owner_name) if owner_name else interface_module
         setattr(owner, attribute, slowed(name, getattr(owner, attribute)))
 
-    # answer the plugin's confirmations and notices: a modal box would wait for a user who is not there
-    original_exec = QMessageBox.exec
-
-    def answered(kind, reply):
-        def answer(_parent, title, text, *_args, **_kwargs):
-            logging.info(f'capture: {kind} {title!r}: {text!r} -> {reply}')
-            if args.show_boxes:
-                state['step'] = f'box {kind}'
-                box = QMessageBox(getattr(QMessageBox.Icon, kind.capitalize()), title, text)
-                # above the viewer, which is kept on top for the screenshots
-                box.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
-                # still never waits on a user: the box closes itself
-                QTimer.singleShot(int(args.show_boxes * 1000), box.accept)
-                original_exec(box)
-            return reply
-        return staticmethod(answer)
-    for kind, reply in (('question', QMessageBox.Yes), ('information', QMessageBox.Ok),
-                        ('warning', QMessageBox.Ok), ('critical', QMessageBox.Ok)):
-        setattr(interface_module.QMessageBox, kind, answered(kind, reply))
-
-    # a box with its own buttons: closed unanswered, as with the window's close button
-    def closed(box):
-        logging.info(f'capture: box {box.text()!r} -> closed')
-        return 0
-    interface_module.QMessageBox.exec = closed
+    answer_message_boxes(args.show_boxes, state)
 
     viewer = napari.Viewer()
     # fully on screen: the activity dialog sits at the window's bottom right
@@ -207,17 +233,7 @@ def main():
 
     QTimer.singleShot(3000, run)
     napari.run()
-    # ended here, not by the interpreter: its shutdown has hung in native code after napari closed (on Windows
-    # even os._exit, which still runs the libraries' detach code - TerminateProcess does not)
-    logging.shutdown()
-    sys.stdout.flush()
-    sys.stderr.flush()
-    if sys.platform == 'win32':
-        kernel32 = ctypes.windll.kernel32
-        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
-        kernel32.TerminateProcess.argtypes = [ctypes.c_void_p, ctypes.c_uint]
-        kernel32.TerminateProcess(kernel32.GetCurrentProcess(), 0)
-    os._exit(0)
+    end_process()
 
 
 if __name__ == '__main__':
