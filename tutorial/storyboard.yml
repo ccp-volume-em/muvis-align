@@ -1,0 +1,169 @@
+# The narrated napari tutorial, rebuilt with: python docs/tutorial/make_video.py
+# Each step: optional tab (a plugin tab), set ({widget: value}), point (a widget the mouse rests on while it is
+# explained), click (a widget), click_view (a world position (y, x) in the view), scroll_view (drag a world position to
+# the middle of the view, then mouse-wheel notches there, positive zooms in), layer_tool (napari's tool for the selected layer, e.g. transform), drag_layer (drag the selected layer from a world position by y, x), hide_shapes, then say.
+# Widgets are named <tab>.<setting> as in the project file; buttons are <tab>.<tab>_process or the button's setting.
+# {project} is the tutorial's project file, made from tests/muvis_align_project.yml on the repository's data/S000.
+voice: en_GB-cori-high
+# the recorded window, title bar included: Full HD
+window: [1920, 1080]
+# seconds of silence: between sentences, after each step, before each new tab (on top of the step's), and how long
+# each popup shows before it is answered
+pauses: {sentence: 0.6, step: 1.2, section: 2.0, popup: 3.0}
+# a popup answered other than the plugin's default (Yes or Ok), by its text: storing the unchanged pair would
+# mark it as perfectly registered
+answers:
+  Store modified registration?: 'No'
+# the voice's spelling of words it would otherwise say wrongly; the subtitles keep the text as written.
+# [[ ]] holds raw phonemes (IPA, as espeak writes them), with the stress mark before the stressed syllable
+pronounce:
+  muvis-align: mew-vis align
+  OME-Zarr: oh em ee zar
+  napari: '[[ nəpˈɑːɹi ]]'
+steps:
+  - tab: project
+    say: >-
+      This tutorial walks through muvis-align in napari.
+      It follows the step-by-step guide in the documentation, on the 2D section sample: four tiles in a two by two grid.
+
+  - point: project.project_path
+    say: >-
+      Each step has its own tab, run from left to right. On the project tab, choose a project file.
+      An existing project opens with its settings on every tab; a new one starts from the defaults.
+
+  - set: {project.project_path: '{project}'}
+    say: >-
+      Once a project is chosen, the plugin moves on to the input output tab.
+
+  - tab: input_output
+    point: input_output.input_path
+    say: >-
+      The input output tab says what the sources are and where they sit. Input data lists them: files, folders,
+      or a wildcard pattern such as a folder of zarr images.
+
+  - point: input_output.source_position_x
+    say: >-
+      Source position says where each tile's position comes from: source reads it from the file's metadata,
+      or an expression over the file name places tiles from their grid numbers.
+
+  - point: input_output.source_scale_x
+    say: >-
+      Source scale is the pixel size, in the same way: from the metadata, a number, or an expression.
+
+  - point: input_output.registration_dimension
+    say: >-
+      Registration dimension says what the sources are spread over: here space, for tiles side by side.
+
+  - point: input_output.output_path
+    say: >-
+      Output data is the folder the results go to, relative to the project file.
+
+  - click: input_output.input_output_process
+    say: >-
+      Process reads the metadata and draws the layout: a grey box for each tile, and a band where two tiles overlap.
+      The overview at the bottom left shows where everything is.
+
+  - tab: pre_processing
+    point: pre_processing.scale
+    say: >-
+      Pre processing prepares the images used for registration. Downscale registers at a lower resolution,
+      usually the largest single speed-up.
+
+  - point: pre_processing.flatfield_quantiles
+    say: >-
+      Flat-field quantiles corrects uneven illumination across each tile, and applies to the fused output as well.
+      Leave it empty for none.
+
+  - point: pre_processing.normalisation
+    say: >-
+      Normalisation evens out intensities between tiles.
+      Running this tab is optional: registration pre-processes the tiles itself when needed.
+
+  - tab: registration
+    point: registration.operation
+    say: >-
+      On the registration tab, choose the operation first: here register, to align the tiles before fusing them.
+
+  - point: registration.method
+    say: >-
+      Method is how each pair of overlapping tiles is registered: here phase correlation, which is fast and robust.
+
+  - point: registration.transform_type
+    say: >-
+      Transform type is what a tile may do to fit: here rigid, a shift and a rotation.
+
+  - point: registration.groupwise_resolution_method
+    say: >-
+      Global method resolves all the pair registrations into one position per tile: here robust linear.
+
+  # the overlap of tiles 000_000 and 001_000, in world units (y, x): tiles of 25.6 at 0 and 24
+  - click_view: [24.8, 12.8]
+    say: >-
+      Preview tries out the settings on one pair. To choose the pair, use the two dropdowns, click its row in the
+      metrics table, or click its overlap in the view, as here.
+
+  - click: registration.preview_registration
+    say: >-
+      Preview registers just that pair and shows its matches, much faster than a full run.
+
+  - click: registration.pair_registration
+    say: >-
+      Pair registration registers every pair, and the metrics table gives each pair's quality.
+
+  - click: registration.modify_pair_registration
+    say: >-
+      Modify pair registration shows the selected pair in green and purple, to move one onto the other by hand
+      with napari's transform tools. Where they match, the overlap shows grey.
+
+  - scroll_view: {at: [24.8, 12.8], notches: 4}
+    say: >-
+      Dragging the overlap to the middle of the view, and zooming in with the mouse wheel, shows it more closely.
+
+  - layer_tool: transform
+    say: >-
+      To move it, choose napari's transform tool in the layer controls, or press 2 in the view.
+
+  # inside the overlap, clear of the transform box's edge handles
+  - drag_layer: {from: [25.0, 9.6], by: [0, 0.5]}
+    say: >-
+      Moved slightly out of place, the overlap shows green and purple edges, and the pair's metrics drop.
+
+  - drag_layer: {from: [25.0, 10.1], by: [0, -0.5]}
+    say: >-
+      Moved back, the overlap is grey again.
+
+  - click: registration.modify_pair_registration
+    say: >-
+      Pressing it again finishes, and asks whether to store the change. Here, no keeps the registration as it was.
+
+  - click: registration.registration_process
+    say: >-
+      Process resolves the pair registrations into one position per tile.
+      Each overlap is coloured by its registration quality, from red for poor to green for good.
+
+  - point: registration.metrics_table
+    say: >-
+      The metrics table gives each pair's quality in numbers, with a summary over all pairs.
+
+  - tab: fusion
+    point: fusion.method
+    say: >-
+      The fusion tab combines the registered tiles into one image. Method is how overlapping tiles combine:
+      here average, which blends them.
+
+  - point: fusion.spacing
+    say: >-
+      Spacing is the output pixel size: here the mean of the sources' pixel sizes.
+
+  - point: fusion.ome_version
+    say: >-
+      OME version is the OME-Zarr version written.
+
+  - click: fusion.fusion_process
+    say: >-
+      Process asks to confirm, with an estimate of the output size, then writes an OME-Zarr to the output folder.
+
+  - hide_shapes: true
+    say: >-
+      The view then shows the fused result; hiding the shapes layer removes the overlap outlines.
+      That is the whole workflow. For every setting on each tab, see the step by step guide.
