@@ -24,13 +24,22 @@ class QPathList(QWidget):
         self.list_widget.setSelectionMode(QAbstractItemView.SingleSelection)
         self.list_widget.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed)
         self.list_widget.itemChanged.connect(self._item_edited)
+        # a row left blank when its editor closes was never a path
+        self.list_widget.itemDelegate().closeEditor.connect(self._drop_blank_rows)
+        self.list_widget.setToolTip('Double-click a row to edit it')
         FitHeightToRows(self.list_widget)
         buttons = QHBoxLayout()
-        for label, function in (('Add files...', self._add_files), ('Add folder...', self._add_folder),
-                                ('Remove', self._remove), ('Up', lambda: self._move(-1)),
-                                ('Down', lambda: self._move(1))):
+        for label, function, tooltip in (
+                ('+', self._type_path, 'Add a row to type a path or a pattern, e.g. data/*/*.tiff'),
+                ('−', self._remove, 'Remove the selected row'),
+                ('Add files...', self._add_files, None), ('Add folder...', self._add_folder, None),
+                ('Up', lambda: self._move(-1), None), ('Down', lambda: self._move(1), None)):
             button = QPushButton(label)
             button.clicked.connect(function)
+            if tooltip:
+                button.setToolTip(tooltip)
+            if len(label) == 1:
+                button.setFixedWidth(button.sizeHint().height())
             buttons.addWidget(button)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -52,11 +61,24 @@ class QPathList(QWidget):
         item = QListWidgetItem(path)
         item.setFlags(item.flags() | Qt.ItemIsEditable)
         self.list_widget.addItem(item)
+        return item
 
     def _item_edited(self, item):
         if not item.text().strip():
             self.list_widget.takeItem(self.list_widget.row(item))
         self.pathsChanged.emit(self.paths())
+
+    def _type_path(self):
+        self.list_widget.blockSignals(True)
+        item = self._append('')
+        self.list_widget.blockSignals(False)
+        self.list_widget.setCurrentItem(item)
+        self.list_widget.editItem(item)
+
+    def _drop_blank_rows(self, *_):
+        for row in reversed(range(self.list_widget.count())):
+            if not self.list_widget.item(row).text().strip():
+                self.list_widget.takeItem(row)
 
     def _start_dir(self):
         base_dir = self.base_dir()

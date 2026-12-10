@@ -83,13 +83,20 @@ def test_a_path_list_adds_to_moves_and_removes_from_its_paths(monkeypatch, tmp_p
     widget.native._move(-1)
     widget.native.list_widget.setCurrentRow(0)
     widget.native._remove()
+    # a typed pattern is stored once entered; a row left blank is dropped without a change
+    widget.native._type_path()
+    widget.native.list_widget.currentItem().setText('S*/*.tif')
+    widget.native._type_path()
+    widget.native._drop_blank_rows()
 
     # nothing selected: the dialog opens where the last path is, resolved against the project folder
     assert [Path(start_dir) for start_dir in start_dirs] == [tmp_path]
     # the dialog's absolute path is shown relative to the project
     assert changes == [['tiles/*.tif', 'overviews', 'channel2'],
                        ['tiles/*.tif', 'channel2', 'overviews'],
-                       ['channel2', 'overviews']]
+                       ['channel2', 'overviews'],
+                       ['channel2', 'overviews', 'S*/*.tif']]
+    assert widget.value == ['channel2', 'overviews', 'S*/*.tif']
 
 
 
