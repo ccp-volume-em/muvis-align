@@ -282,17 +282,7 @@ parameters:
     description: "Split pairing: binning of the fused z-planes / channels when registering them against each other (1 = the pre-processed pixel size; blank = 8)"
     default: 8
     cli_tag: "--split_binning"
-    cli_order: 14
-    optional: True
-    section_id: "registration"
-    mode: "beginner"
-  - name: overlap_margin
-    type: float
-    label: "Overlap margin"
-    description: "Extra margin around each image when finding and registering overlaps, as a fraction of the image size in x, y (and z for 3D images): 0.1 adds 10% on each side, to find overlaps the stage positions underestimate (0 or blank = none)"
-    default: 0
-    cli_tag: "--overlap_margin"
-    cli_order: 20
+    cli_order: 15
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -338,13 +328,23 @@ parameters:
     optional: True
     section_id: "registration"
     mode: "beginner"
+  - name: overlap_margin
+    type: float
+    label: "Overlap margin"
+    description: "Extra margin around each image when finding and registering overlaps, as a fraction of the image size in x, y (and z for 3D images): 0.1 adds 10% on each side, to find overlaps the stage positions underestimate (0 or blank = none)"
+    default: 0
+    cli_tag: "--overlap_margin"
+    cli_order: 5
+    optional: True
+    section_id: "registration"
+    mode: "beginner"
   - name: normalisation
     type: checkbox
     label: "Normalisation"
     description: "SIFT, ORB and CPD only: if enabled, normalise overlaps in registration function (pre-processing has its own for every method)"
     default: True
     cli_tag: "--normalisation"
-    cli_order: 5
+    cli_order: 6
     optional: True
     append_value: False
     section_id: "registration"
@@ -355,7 +355,7 @@ parameters:
     description: "SIFT, ORB and CPD only: sigma for Gaussian filtering of overlaps (value of 0 or empty for no filtering; pre-processing has its own for every method)"
     default:
     cli_tag: "--gaussian_sigma"
-    cli_order: 6
+    cli_order: 7
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -365,7 +365,7 @@ parameters:
     description: "SIFT, ORB and CPD only: maximum keypoints (CPD: the largest points) per image"
     default: 5000
     cli_tag: "--max_keypoints"
-    cli_order: 7
+    cli_order: 8
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -375,7 +375,7 @@ parameters:
     description: "SIFT and ORB only: inlier threshold factor for RANSAC, relative value (0...1)"
     default: 0.05
     cli_tag: "--inlier_threshold_factor"
-    cli_order: 8
+    cli_order: 9
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -385,7 +385,7 @@ parameters:
     description: "SIFT and ORB only: maximum RANSAC trials"
     default: 1000
     cli_tag: "--max_trials"
-    cli_order: 9
+    cli_order: 10
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -395,7 +395,7 @@ parameters:
     description: "SIFT and ORB only: number of RANSAC iterations"
     default: 3
     cli_tag: "--ransac_iterations"
-    cli_order: 10
+    cli_order: 11
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -405,7 +405,7 @@ parameters:
     description: "Number of pairs registered in parallel, each in its own process (blank for automatic)"
     default:
     cli_tag: "--n_parallel_pairwise_regs"
-    cli_order: 11
+    cli_order: 12
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -415,7 +415,7 @@ parameters:
     description: "Select image for registration preview"
     default:
     cli_tag: "--reg_preview_image1"
-    cli_order: 12
+    cli_order: 13
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -425,7 +425,7 @@ parameters:
     description: "Select image for registration preview"
     default:
     cli_tag: "--reg_preview_image2"
-    cli_order: 13
+    cli_order: 14
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -433,21 +433,21 @@ parameters:
     type: pushbutton
     label: "Preview"
     description: "Preview registration"
-    cli_order: 15
+    cli_order: 16
     section_id: "registration"
     mode: "beginner"
   - name: pair_registration
     type: pushbutton
     label: "Pair registration"
     description: "Run pair registration"
-    cli_order: 16
+    cli_order: 17
     section_id: "registration"
     mode: "beginner"
   - name: modify_pair_registration
     type: pushbutton
     label: "Modify pair registration"
     description: "Modify pair registration"
-    cli_order: 17
+    cli_order: 18
     section_id: "registration"
     mode: "beginner"
   - name: groupwise_resolution_method
@@ -465,7 +465,7 @@ parameters:
         value: "shortest_paths"
     default: "robust_linear"
     cli_tag: "--groupwise_resolution_method"
-    cli_order: 18
+    cli_order: 19
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -475,7 +475,7 @@ parameters:
     description: "Pairs registered at this quality or below are left out of the global registration; a tile left without pairs keeps its metadata position (blank for 0: only failed pairs)"
     default:
     cli_tag: "--post_registration_quality_threshold"
-    cli_order: 19
+    cli_order: 20
     optional: True
     section_id: "registration"
     mode: "beginner"
@@ -638,5 +638,5 @@ display_only:
     label: " "
     default: []
     description: "Metrics"
-    cli_order: 14
+    cli_order: 15
     section_id: "registration"

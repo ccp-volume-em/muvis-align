@@ -144,6 +144,7 @@ registration:
 
   # Registration method
   method: sift              # phase_correlation, sift, orb, feature, cpd, elastix, ants
+  overlap_margin: 0         # widen each image by this fraction of its size (0.1 = 10% each side) to find/register overlaps
 
   # Overlap filtering (sift, orb and cpd only; pre-processing's apply to every method)
   gaussian_sigma: 1         # Gaussian filter sigma before detection
@@ -161,7 +162,6 @@ registration:
 
   # Pairing strategy
   pairing: orthogonal       # orthogonal, stack, split; default = multiview-stitcher's own pairing
-  overlap_margin: 0         # widen each image by this fraction of its size (0.1 = 10% each side) to find/register overlaps
 
   # Global resolution method
   groupwise_resolution_method: global_optimization  # or other methods
