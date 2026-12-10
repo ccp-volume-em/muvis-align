@@ -33292,13 +33292,7 @@ mean: an empty background, the same in every group, would match best at zero shi
 <span class="normal">2250</span>
 <span class="normal">2251</span>
 <span class="normal">2252</span>
-<span class="normal">2253</span>
-<span class="normal">2254</span>
-<span class="normal">2255</span>
-<span class="normal">2256</span>
-<span class="normal">2257</span>
-<span class="normal">2258</span>
-<span class="normal">2259</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Interface</span><span class="p">:</span>
+<span class="normal">2253</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Interface</span><span class="p">:</span>
     <span class="c1"># a shape set's share of a refresh bar: it grows with the source count, and reports per source</span>
     <span class="n">shapes_weight</span> <span class="o">=</span> <span class="mi">3</span>
 
@@ -34876,14 +34870,8 @@ mean: an empty background, the same in every group, would match best at zero shi
             <span class="c1"># metrics shown before the (slower) feature layers replace the view</span>
             <span class="n">flush_paint_events</span><span class="p">()</span>
 
-        <span class="n">fixed_points</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'fixed_points'</span><span class="p">,</span> <span class="p">[])</span>
-        <span class="n">moving_points</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'moving_points'</span><span class="p">,</span> <span class="p">[])</span>
-        <span class="n">matches</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'matches'</span><span class="p">,</span> <span class="p">[])</span>
-        <span class="n">inliers</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'inliers'</span><span class="p">,</span> <span class="p">[])</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fixed_points</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="s1">'affine_matrix'</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
-            <span class="c1"># a method giving only a transform (phase correlation, elastix): a grid shows its offsets</span>
-            <span class="n">fixed_points</span><span class="p">,</span> <span class="n">moving_points</span><span class="p">,</span> <span class="n">matches</span><span class="p">,</span> <span class="n">inliers</span> <span class="o">=</span> <span class="n">grid_point_pairs</span><span class="p">(</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">overlap1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">overlap2</span><span class="p">),</span> <span class="n">results</span><span class="p">[</span><span class="s1">'affine_matrix'</span><span class="p">])</span>
+        <span class="n">overlap1</span><span class="p">,</span> <span class="n">fixed_points</span><span class="p">,</span> <span class="n">overlap2</span><span class="p">,</span> <span class="n">moving_points</span><span class="p">,</span> <span class="n">matches</span><span class="p">,</span> <span class="n">inliers</span> <span class="o">=</span> <span class="n">preview_point_pairs</span><span class="p">(</span>
+            <span class="n">overlap1</span><span class="p">,</span> <span class="n">overlap2</span><span class="p">,</span> <span class="n">results</span><span class="p">)</span>
         <span class="k">with</span> <span class="n">Timer</span><span class="p">(</span><span class="s1">'preview_registration: show feature layers'</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timing_verbose</span><span class="p">()):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_detach_view</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">view_mode</span><span class="p">)</span>
             <span class="c1"># both crops are resampled to the fixed one's pixel size: shown at it, as the overview shows the sources</span>
@@ -35996,14 +35984,14 @@ mean: an empty background, the same in every group, would match best at zero shi
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1990</span>
-<span class="normal">1991</span>
-<span class="normal">1992</span>
-<span class="normal">1993</span>
-<span class="normal">1994</span>
-<span class="normal">1995</span>
-<span class="normal">1996</span>
-<span class="normal">1997</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calc_mod_pair_transform</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1984</span>
+<span class="normal">1985</span>
+<span class="normal">1986</span>
+<span class="normal">1987</span>
+<span class="normal">1988</span>
+<span class="normal">1989</span>
+<span class="normal">1990</span>
+<span class="normal">1991</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">calc_mod_pair_transform</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">fixed_source_affine</span><span class="p">,</span> <span class="n">moving_source_affine</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pair_source_affines</span>
     <span class="n">matsize</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">fixed_source_affine</span><span class="p">)</span>
     <span class="n">fixed_affine</span><span class="p">,</span> <span class="n">moving_affine</span> <span class="o">=</span> <span class="p">[</span><span class="n">layer</span><span class="o">.</span><span class="n">affine</span><span class="o">.</span><span class="n">affine_matrix</span><span class="p">[</span><span class="o">-</span><span class="n">matsize</span><span class="p">:,</span> <span class="o">-</span><span class="n">matsize</span><span class="p">:]</span> <span class="k">for</span> <span class="n">layer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">viewer</span><span class="o">.</span><span class="n">layers</span><span class="p">]</span>
@@ -36319,10 +36307,10 @@ mean: an empty background, the same in every group, would match best at zero shi
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1788</span>
-<span class="normal">1789</span>
-<span class="normal">1790</span>
-<span class="normal">1791</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">enable_modify_pair_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1782</span>
+<span class="normal">1783</span>
+<span class="normal">1784</span>
+<span class="normal">1785</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">enable_modify_pair_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">enabled</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
     <span class="n">widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">param_widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'registration.modify_pair_registration'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">widget</span><span class="p">:</span>
         <span class="n">widget</span><span class="o">.</span><span class="n">widget</span><span class="o">.</span><span class="n">enabled</span> <span class="o">=</span> <span class="n">enabled</span>
@@ -36379,7 +36367,13 @@ mean: an empty background, the same in every group, would match best at zero shi
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2216</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2210</span>
+<span class="normal">2211</span>
+<span class="normal">2212</span>
+<span class="normal">2213</span>
+<span class="normal">2214</span>
+<span class="normal">2215</span>
+<span class="normal">2216</span>
 <span class="normal">2217</span>
 <span class="normal">2218</span>
 <span class="normal">2219</span>
@@ -36416,13 +36410,7 @@ mean: an empty background, the same in every group, would match best at zero shi
 <span class="normal">2250</span>
 <span class="normal">2251</span>
 <span class="normal">2252</span>
-<span class="normal">2253</span>
-<span class="normal">2254</span>
-<span class="normal">2255</span>
-<span class="normal">2256</span>
-<span class="normal">2257</span>
-<span class="normal">2258</span>
-<span class="normal">2259</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fusion_process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2253</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fusion_process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">prepare_action</span><span class="p">()</span>
     <span class="n">needs_registration</span> <span class="o">=</span> <span class="p">(</span><span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">is_global_registered</span><span class="p">()</span>
                           <span class="ow">and</span> <span class="s1">'merge'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'registration'</span><span class="p">][</span><span class="s1">'operation'</span><span class="p">])</span>
@@ -36772,7 +36760,13 @@ mean: an empty background, the same in every group, would match best at zero shi
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1888</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1882</span>
+<span class="normal">1883</span>
+<span class="normal">1884</span>
+<span class="normal">1885</span>
+<span class="normal">1886</span>
+<span class="normal">1887</span>
+<span class="normal">1888</span>
 <span class="normal">1889</span>
 <span class="normal">1890</span>
 <span class="normal">1891</span>
@@ -36859,13 +36853,7 @@ mean: an empty background, the same in every group, would match best at zero shi
 <span class="normal">1972</span>
 <span class="normal">1973</span>
 <span class="normal">1974</span>
-<span class="normal">1975</span>
-<span class="normal">1976</span>
-<span class="normal">1977</span>
-<span class="normal">1978</span>
-<span class="normal">1979</span>
-<span class="normal">1980</span>
-<span class="normal">1981</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">modify_pair_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">1975</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">modify_pair_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">view_mode</span> <span class="o">==</span> <span class="n">ViewMode</span><span class="o">.</span><span class="n">PAIRS</span><span class="p">:</span>
         <span class="n">reply</span> <span class="o">=</span> <span class="n">QMessageBox</span><span class="o">.</span><span class="n">question</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s1">'muvis-align'</span><span class="p">,</span><span class="s1">'Store modified registration?'</span><span class="p">,</span>
                                      <span class="n">QMessageBox</span><span class="o">.</span><span class="n">Yes</span><span class="o">|</span><span class="n">QMessageBox</span><span class="o">.</span><span class="n">No</span><span class="p">)</span>
@@ -37035,7 +37023,13 @@ mean: an empty background, the same in every group, would match best at zero shi
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1871</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1865</span>
+<span class="normal">1866</span>
+<span class="normal">1867</span>
+<span class="normal">1868</span>
+<span class="normal">1869</span>
+<span class="normal">1870</span>
+<span class="normal">1871</span>
 <span class="normal">1872</span>
 <span class="normal">1873</span>
 <span class="normal">1874</span>
@@ -37044,13 +37038,7 @@ mean: an empty background, the same in every group, would match best at zero shi
 <span class="normal">1877</span>
 <span class="normal">1878</span>
 <span class="normal">1879</span>
-<span class="normal">1880</span>
-<span class="normal">1881</span>
-<span class="normal">1882</span>
-<span class="normal">1883</span>
-<span class="normal">1884</span>
-<span class="normal">1885</span>
-<span class="normal">1886</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">pair_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">1880</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">pair_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">is_global_registered</span><span class="p">():</span>
         <span class="n">message</span> <span class="o">=</span> <span class="s1">'Global registration was already performed. '</span>
     <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">is_pairs_registered</span><span class="p">():</span>
@@ -37336,7 +37324,13 @@ mean: an empty background, the same in every group, would match best at zero shi
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1695</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1689</span>
+<span class="normal">1690</span>
+<span class="normal">1691</span>
+<span class="normal">1692</span>
+<span class="normal">1693</span>
+<span class="normal">1694</span>
+<span class="normal">1695</span>
 <span class="normal">1696</span>
 <span class="normal">1697</span>
 <span class="normal">1698</span>
@@ -37407,13 +37401,7 @@ mean: an empty background, the same in every group, would match best at zero shi
 <span class="normal">1763</span>
 <span class="normal">1764</span>
 <span class="normal">1765</span>
-<span class="normal">1766</span>
-<span class="normal">1767</span>
-<span class="normal">1768</span>
-<span class="normal">1769</span>
-<span class="normal">1770</span>
-<span class="normal">1771</span>
-<span class="normal">1772</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">populate_metrics_table</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metrics_dict</span><span class="p">):</span>
+<span class="normal">1766</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">populate_metrics_table</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metrics_dict</span><span class="p">):</span>
     <span class="n">transform_keys</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">metric_keys</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">item_keys</span> <span class="o">=</span> <span class="p">[]</span>
@@ -37511,15 +37499,15 @@ mean: an empty background, the same in every group, would match best at zero shi
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1774</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1768</span>
+<span class="normal">1769</span>
+<span class="normal">1770</span>
+<span class="normal">1771</span>
+<span class="normal">1772</span>
+<span class="normal">1773</span>
+<span class="normal">1774</span>
 <span class="normal">1775</span>
-<span class="normal">1776</span>
-<span class="normal">1777</span>
-<span class="normal">1778</span>
-<span class="normal">1779</span>
-<span class="normal">1780</span>
-<span class="normal">1781</span>
-<span class="normal">1782</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">populate_registered_tables</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">1776</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">populate_registered_tables</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">with</span> <span class="n">Timer</span><span class="p">(</span><span class="s1">'populate_registered_tables'</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timing_verbose</span><span class="p">()):</span>
         <span class="c1"># the coordinate systems from the state: reading them off the msims would build every one</span>
         <span class="n">coord_systems</span> <span class="o">=</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">source_transform_key</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span>
@@ -37631,7 +37619,13 @@ changed, and the project file copied next to the output. Returns whether the sou
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2064</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2058</span>
+<span class="normal">2059</span>
+<span class="normal">2060</span>
+<span class="normal">2061</span>
+<span class="normal">2062</span>
+<span class="normal">2063</span>
+<span class="normal">2064</span>
 <span class="normal">2065</span>
 <span class="normal">2066</span>
 <span class="normal">2067</span>
@@ -37644,13 +37638,7 @@ changed, and the project file copied next to the output. Returns whether the sou
 <span class="normal">2074</span>
 <span class="normal">2075</span>
 <span class="normal">2076</span>
-<span class="normal">2077</span>
-<span class="normal">2078</span>
-<span class="normal">2079</span>
-<span class="normal">2080</span>
-<span class="normal">2081</span>
-<span class="normal">2082</span>
-<span class="normal">2083</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">preview_fusion</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">2077</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">preview_fusion</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="c1"># a merge has no registered transform, so this falls back to the source positions</span>
     <span class="n">transform_key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_best_transform_key</span><span class="p">()</span>
     <span class="c1"># building the data dominates, so it is weighted as such and reports from the inside</span>
@@ -37711,13 +37699,7 @@ changed, and the project file copied next to the output. Returns whether the sou
 <span class="normal">1684</span>
 <span class="normal">1685</span>
 <span class="normal">1686</span>
-<span class="normal">1687</span>
-<span class="normal">1688</span>
-<span class="normal">1689</span>
-<span class="normal">1690</span>
-<span class="normal">1691</span>
-<span class="normal">1692</span>
-<span class="normal">1693</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">preview_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">1687</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">preview_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="c1"># the view stays until there is a result to replace it with: an empty viewer's welcome screen hides the bar</span>
     <span class="k">with</span> <span class="n">Timer</span><span class="p">(</span><span class="s1">'preview_registration: register (and pre-process if needed)'</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timing_verbose</span><span class="p">()):</span>
         <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">run_preview_registration</span><span class="p">()</span>
@@ -37730,14 +37712,8 @@ changed, and the project file copied next to the output. Returns whether the sou
         <span class="c1"># metrics shown before the (slower) feature layers replace the view</span>
         <span class="n">flush_paint_events</span><span class="p">()</span>
 
-    <span class="n">fixed_points</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'fixed_points'</span><span class="p">,</span> <span class="p">[])</span>
-    <span class="n">moving_points</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'moving_points'</span><span class="p">,</span> <span class="p">[])</span>
-    <span class="n">matches</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'matches'</span><span class="p">,</span> <span class="p">[])</span>
-    <span class="n">inliers</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'inliers'</span><span class="p">,</span> <span class="p">[])</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">fixed_points</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="s1">'affine_matrix'</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
-        <span class="c1"># a method giving only a transform (phase correlation, elastix): a grid shows its offsets</span>
-        <span class="n">fixed_points</span><span class="p">,</span> <span class="n">moving_points</span><span class="p">,</span> <span class="n">matches</span><span class="p">,</span> <span class="n">inliers</span> <span class="o">=</span> <span class="n">grid_point_pairs</span><span class="p">(</span>
-            <span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">overlap1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">overlap2</span><span class="p">),</span> <span class="n">results</span><span class="p">[</span><span class="s1">'affine_matrix'</span><span class="p">])</span>
+    <span class="n">overlap1</span><span class="p">,</span> <span class="n">fixed_points</span><span class="p">,</span> <span class="n">overlap2</span><span class="p">,</span> <span class="n">moving_points</span><span class="p">,</span> <span class="n">matches</span><span class="p">,</span> <span class="n">inliers</span> <span class="o">=</span> <span class="n">preview_point_pairs</span><span class="p">(</span>
+        <span class="n">overlap1</span><span class="p">,</span> <span class="n">overlap2</span><span class="p">,</span> <span class="n">results</span><span class="p">)</span>
     <span class="k">with</span> <span class="n">Timer</span><span class="p">(</span><span class="s1">'preview_registration: show feature layers'</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_timing_verbose</span><span class="p">()):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_detach_view</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">view_mode</span><span class="p">)</span>
         <span class="c1"># both crops are resampled to the fixed one's pixel size: shown at it, as the overview shows the sources</span>
@@ -37874,10 +37850,10 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2031</span>
-<span class="normal">2032</span>
-<span class="normal">2033</span>
-<span class="normal">2034</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">refresh_registered_view</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2025</span>
+<span class="normal">2026</span>
+<span class="normal">2027</span>
+<span class="normal">2028</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">refresh_registered_view</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="c1"># from source geometry and the mappings: view msims are built only if a fused preview needs them</span>
     <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_operation_progress</span><span class="p">(</span><span class="s1">'Refreshing view'</span><span class="p">,</span> <span class="n">phases</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span> <span class="k">as</span> <span class="n">view_factory</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">update_registered</span><span class="p">(</span><span class="n">view_transform_key</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">reg_transform_key</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="n">view_factory</span><span class="p">)</span>
@@ -37930,7 +37906,13 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1999</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1993</span>
+<span class="normal">1994</span>
+<span class="normal">1995</span>
+<span class="normal">1996</span>
+<span class="normal">1997</span>
+<span class="normal">1998</span>
+<span class="normal">1999</span>
 <span class="normal">2000</span>
 <span class="normal">2001</span>
 <span class="normal">2002</span>
@@ -37954,13 +37936,7 @@ Cancel), offers to cancel that one.</p>
 <span class="normal">2020</span>
 <span class="normal">2021</span>
 <span class="normal">2022</span>
-<span class="normal">2023</span>
-<span class="normal">2024</span>
-<span class="normal">2025</span>
-<span class="normal">2026</span>
-<span class="normal">2027</span>
-<span class="normal">2028</span>
-<span class="normal">2029</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">registration_process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2023</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">registration_process</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">prepare_action</span><span class="p">()</span>
     <span class="k">if</span> <span class="s1">'convert'</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'registration'</span><span class="p">][</span><span class="s1">'operation'</span><span class="p">]:</span>
         <span class="c1"># each source written at its own position, without registration or fusion</span>
@@ -38137,7 +38113,13 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2085</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2079</span>
+<span class="normal">2080</span>
+<span class="normal">2081</span>
+<span class="normal">2082</span>
+<span class="normal">2083</span>
+<span class="normal">2084</span>
+<span class="normal">2085</span>
 <span class="normal">2086</span>
 <span class="normal">2087</span>
 <span class="normal">2088</span>
@@ -38153,13 +38135,7 @@ Cancel), offers to cancel that one.</p>
 <span class="normal">2098</span>
 <span class="normal">2099</span>
 <span class="normal">2100</span>
-<span class="normal">2101</span>
-<span class="normal">2102</span>
-<span class="normal">2103</span>
-<span class="normal">2104</span>
-<span class="normal">2105</span>
-<span class="normal">2106</span>
-<span class="normal">2107</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
+<span class="normal">2101</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_convert</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">operation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'registration'</span><span class="p">][</span><span class="s1">'operation'</span><span class="p">]</span>
     <span class="n">output_folder</span> <span class="o">=</span> <span class="n">operation_to_past_participle</span><span class="p">(</span><span class="n">operation</span><span class="p">)</span>
@@ -38202,7 +38178,13 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2137</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2131</span>
+<span class="normal">2132</span>
+<span class="normal">2133</span>
+<span class="normal">2134</span>
+<span class="normal">2135</span>
+<span class="normal">2136</span>
+<span class="normal">2137</span>
 <span class="normal">2138</span>
 <span class="normal">2139</span>
 <span class="normal">2140</span>
@@ -38257,13 +38239,7 @@ Cancel), offers to cancel that one.</p>
 <span class="normal">2189</span>
 <span class="normal">2190</span>
 <span class="normal">2191</span>
-<span class="normal">2192</span>
-<span class="normal">2193</span>
-<span class="normal">2194</span>
-<span class="normal">2195</span>
-<span class="normal">2196</span>
-<span class="normal">2197</span>
-<span class="normal">2198</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
+<span class="normal">2192</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_fusion</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="n">operation</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'registration'</span><span class="p">][</span><span class="s1">'operation'</span><span class="p">]</span>
     <span class="n">output_filename</span> <span class="o">=</span> <span class="n">operation_to_past_participle</span><span class="p">(</span><span class="n">operation</span><span class="p">)</span>
@@ -38345,7 +38321,13 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1833</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1827</span>
+<span class="normal">1828</span>
+<span class="normal">1829</span>
+<span class="normal">1830</span>
+<span class="normal">1831</span>
+<span class="normal">1832</span>
+<span class="normal">1833</span>
 <span class="normal">1834</span>
 <span class="normal">1835</span>
 <span class="normal">1836</span>
@@ -38375,13 +38357,7 @@ Cancel), offers to cancel that one.</p>
 <span class="normal">1860</span>
 <span class="normal">1861</span>
 <span class="normal">1862</span>
-<span class="normal">1863</span>
-<span class="normal">1864</span>
-<span class="normal">1865</span>
-<span class="normal">1866</span>
-<span class="normal">1867</span>
-<span class="normal">1868</span>
-<span class="normal">1869</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
+<span class="normal">1863</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_global_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="c1"># register_global() reports its stages; declaring 8 units, half for the dominant optimisation,</span>
     <span class="c1"># keeps the last stages from each taking most of the bar</span>
@@ -38438,7 +38414,13 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1809</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1803</span>
+<span class="normal">1804</span>
+<span class="normal">1805</span>
+<span class="normal">1806</span>
+<span class="normal">1807</span>
+<span class="normal">1808</span>
+<span class="normal">1809</span>
 <span class="normal">1810</span>
 <span class="normal">1811</span>
 <span class="normal">1812</span>
@@ -38454,13 +38436,7 @@ Cancel), offers to cancel that one.</p>
 <span class="normal">1822</span>
 <span class="normal">1823</span>
 <span class="normal">1824</span>
-<span class="normal">1825</span>
-<span class="normal">1826</span>
-<span class="normal">1827</span>
-<span class="normal">1828</span>
-<span class="normal">1829</span>
-<span class="normal">1830</span>
-<span class="normal">1831</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
+<span class="normal">1825</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@catch_run_errors</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">run_pair_registration</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="c1"># pre-processing reports its own bar, before the registration's; again if its settings changed since</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">register_msims_current</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">params</span><span class="p">[</span><span class="s1">'pre_processing'</span><span class="p">]):</span>
@@ -39021,12 +38997,12 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1802</span>
-<span class="normal">1803</span>
-<span class="normal">1804</span>
-<span class="normal">1805</span>
-<span class="normal">1806</span>
-<span class="normal">1807</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_fusion_preview_enabled</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1796</span>
+<span class="normal">1797</span>
+<span class="normal">1798</span>
+<span class="normal">1799</span>
+<span class="normal">1800</span>
+<span class="normal">1801</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_fusion_preview_enabled</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">param_widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'fusion.preview_fusion'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">widget</span><span class="p">:</span>
         <span class="c1"># only a merge fuses at the unregistered source positions</span>
@@ -39184,14 +39160,14 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1793</span>
-<span class="normal">1794</span>
-<span class="normal">1795</span>
-<span class="normal">1796</span>
-<span class="normal">1797</span>
-<span class="normal">1798</span>
-<span class="normal">1799</span>
-<span class="normal">1800</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_method_params_enabled</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1787</span>
+<span class="normal">1788</span>
+<span class="normal">1789</span>
+<span class="normal">1790</span>
+<span class="normal">1791</span>
+<span class="normal">1792</span>
+<span class="normal">1793</span>
+<span class="normal">1794</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_method_params_enabled</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="n">method_widget</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">param_widgets</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'registration.method'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">method_widget</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">method_kind</span> <span class="o">=</span> <span class="n">registration_method_kind</span><span class="p">(</span><span class="n">method_widget</span><span class="o">.</span><span class="n">get_value</span><span class="p">())</span>
@@ -39385,9 +39361,9 @@ Cancel), offers to cancel that one.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/ui/Interface.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1784</span>
-<span class="normal">1785</span>
-<span class="normal">1786</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_registered</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">view_transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1778</span>
+<span class="normal">1779</span>
+<span class="normal">1780</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">update_registered</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">view_transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">populate_registered_tables</span><span class="p">()</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">update_views</span><span class="p">(</span><span class="n">transform_key</span><span class="o">=</span><span class="n">view_transform_key</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="n">progress_factory</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
