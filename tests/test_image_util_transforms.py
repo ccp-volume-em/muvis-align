@@ -109,17 +109,20 @@ def test_grid_point_pairs_follow_the_transform_from_fixed_to_moving():
     assert inliers.dtype == bool and inliers.all()
 
 
-def test_grid_point_pairs_take_the_spatial_block_of_a_larger_matrix_and_keep_points_off_the_moving_image():
+@pytest.mark.parametrize('shift, all_kept', [(20, False), (100, True)])
+def test_grid_point_pairs_take_the_spatial_block_of_a_larger_matrix_and_keep_the_points_on_the_moving_image(
+        shift, all_kept):
     # (t, c, y, x) as multiview-stitcher gives it: spatial dims last
     matrix = np.eye(5)
-    matrix[2:4, 4] = [20, 0]
+    matrix[2:4, 4] = [shift, 0]
 
-    fixed, moving, _, _ = grid_point_pairs((60, 60), (40, 60), matrix)
+    fixed, moving, matches, inliers = grid_point_pairs((60, 60), (40, 60), matrix)
 
-    np.testing.assert_array_equal(moving, fixed + [20, 0])
-    # the whole fixed image at one spacing, also rows whose partner lies past the moving image's 40 rows
-    rows = np.unique(fixed[:, 0])
-    assert rows.max() > 60 - np.diff(rows)[0] and moving[:, 0].max() > 39
+    np.testing.assert_array_equal(moving, fixed + [shift, 0])
+    assert len(matches) == len(inliers) == len(fixed)
+    # rows whose partner lies past the moving image's 40 rows are dropped, unless none lies on it
+    assert (moving[:, 0].max() > 39) == all_kept
+    assert all_kept or moving[:, 0].min() >= 0
 
 
 @pytest.mark.parametrize('shape, expected', [((800, 50), (30, 3)), ((1407, 422), (30, 9)), ((62, 83), (4, 6))])
