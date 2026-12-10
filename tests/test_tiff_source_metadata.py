@@ -125,7 +125,8 @@ def test_multi_image_ome_xml_parsing_stops_once_settled():
             f' SizeC="1" SizeZ="1" SizeT="1" PhysicalSizeX="0.5" PhysicalSizeY="0.5">'
             f'<Channel ID="Channel:{index}:0" Name="ch{index}"/>'
             f'<Plane TheC="0" TheZ="0" TheT="0" PositionX="{index}.0" PositionY="0.0"/>'
-            f'</Pixels></Image>' for index in range(count))
+            f'</Pixels><AcquisitionDate>2026-11-25T14:3{index % 10}:00</AcquisitionDate></Image>'
+            for index in range(count))
         return ('<?xml version="1.0"?><OME xmlns="http://www.openmicroscopy.org/Schemas/OME/'
                 f'2016-06">{images}{tail}</OME>')
 
@@ -138,7 +139,9 @@ def test_multi_image_ome_xml_parsing_stops_once_settled():
         metadata = extract_ome_image_metadata(document)
         assert metadata['scale'] == {'x': 0.5, 'y': 0.5}
         assert metadata['channel_names'] == ['ch0']
-        assert metadata['position'] == {}
+        # which Image is this file's is not known: no position, nor acquisition time
+        assert metadata['position'] == {} and metadata['acquisition_time'] is None
+    assert extract_ome_image_metadata(xml(1))['acquisition_time'] == '2026-11-25T14:30:00'
 
 
 def ome_plane_xml(images):
@@ -327,6 +330,7 @@ def test_a_vendor_tiff_gives_its_own_pixel_size_and_stage_position(tmp_path):
                             '<Beam><ElectricRotate>-30</ElectricRotate></Beam></Vendor>')
     source = create_image_source(path)
 
+    assert source.acquisition_time is None
     assert source.pixel_size == pytest.approx({'y': 2e-3, 'x': 2e-3})
     # a stage written as Fibics does points y up: inverted to the image's y
     assert source.position == {'x': 10.5, 'y': 3.5}
@@ -334,3 +338,18 @@ def test_a_vendor_tiff_gives_its_own_pixel_size_and_stage_position(tmp_path):
     assert source.rotation == -30.0
     assert 'Vendor' in str(source.metadata)
     assert 'StripOffsets' not in source.metadata
+
+
+def test_a_tiff_source_has_its_acquisition_time_from_the_metadata(tmp_path):
+    """From the converted vendor metadata (a Helios writes a Unix timestamp), or OME's for its one Image."""
+    import tifffile
+
+    helios = str(tmp_path / 'helios.tif')
+    tifffile.imwrite(helios, np.zeros((16, 16), np.uint16),
+                     extratags=[(34682, 's', 0, '[User]\nTimeStamp=1795617055\n', True)])
+    ome = str(tmp_path / 'acquired.ome.tif')
+    tifffile.imwrite(ome, np.zeros((16, 16), np.uint16), ome=True,
+                     metadata={'axes': 'YX', 'AcquisitionDate': '2026-11-25T14:36:45'})
+
+    assert create_image_source(helios).acquisition_time == '2026-11-25T14:30:55+00:00'
+    assert create_image_source(ome).acquisition_time == '2026-11-25T14:36:45'

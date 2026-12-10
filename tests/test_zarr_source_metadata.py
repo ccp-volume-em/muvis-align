@@ -144,3 +144,21 @@ def test_writing_a_lazy_image_moves_one_progress_phase_in_steps_to_its_end(tmp_p
     lazy = to_multiscales(to_ngff_image(values, dims='cyx'), scale_factors=2,
                           chunks=create_chunk_dict(default_chunk_size, 'cyx'))
     assert from_ngff_zarr(path).metadata.omero == make_omero(channels, lazy.images[-1].data, 'cyx')
+
+
+def test_a_bioformats2raw_series_has_its_acquisition_time_from_the_ome_xml_beside_it(tmp_path):
+    from muvis_align.image.ome_zarr_util import read_bioformats2raw_acquisition_time
+
+    store = tmp_path / 'converted.ome.zarr'
+    (store / 'OME').mkdir(parents=True)
+    # series n is the n-th Image; the first states no date
+    (store / 'OME' / 'METADATA.ome.xml').write_text(
+        '<?xml version="1.0"?><OME xmlns="http://www.openmicroscopy.org/Schemas/OME/2016-06">'
+        '<Image ID="Image:0"><Pixels ID="Pixels:0"/></Image>'
+        '<Image ID="Image:1"><AcquisitionDate>2026-11-25T14:36:45</AcquisitionDate><Pixels ID="Pixels:1"/></Image>'
+        '</OME>', encoding='utf-8')
+
+    assert read_bioformats2raw_acquisition_time(store / '1') == '2026-11-25T14:36:45'
+    assert read_bioformats2raw_acquisition_time(str(store / '0') + '/') is None
+    # an OME-Zarr not in a bioformats2raw store
+    assert read_bioformats2raw_acquisition_time(tmp_path / 'plain.ome.zarr') is None

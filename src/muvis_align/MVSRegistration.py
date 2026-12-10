@@ -2032,6 +2032,20 @@ class MVSRegistration:
             level['bytes'] = int(np.prod(list(level['shape'].values()))) * voxel_bytes
         return {'levels': levels, 'bytes': sum(level['bytes'] for level in levels), 'native': False}
 
+    def acquisition_order(self):
+        """Source indices in the order their metadata says they were acquired; source order when any states no
+        time, as a partial order cannot place the rest."""
+        times = [source.acquisition_time for source in self.sources]
+        try:
+            # naive times are taken as local time
+            stamps = [datetime.fromisoformat(time).timestamp() for time in times]
+        except (TypeError, ValueError):
+            missing = sum(not time for time in times)
+            logging.warning(f'Acquisition time not in the metadata of {missing} of {len(times)} sources, or unreadable:'
+                            f' kept in source order')
+            return list(range(len(times)))
+        return sorted(range(len(times)), key=stamps.__getitem__)
+
     def fuse(self, msims, fusion_method=None, output_spacing=None, transform_key=None,
              dimension=None, output_filename=None,
              block_size=None, ome_version=default_ome_zarr_version, extra_metadata=None,
@@ -2091,6 +2105,9 @@ class MVSRegistration:
                                                    num_sources=len(msims),
                                                    num_z_positions=num_z_positions)
         saving_zarr = False
+        # exclusive takes each pixel from the first source covering it: the earliest acquired
+        order = (self.acquisition_order() if 'exclus' in (fusion_method or '') and len(msims) == len(self.sources)
+                 else list(range(len(msims))))
         if is_channel_overlay:
             # each channel's sources fused together, onto the same grid
             groups = self.channel_groups()
@@ -2099,8 +2116,7 @@ class MVSRegistration:
             fuse_func = self.create_fusion_method(fusion_method, sim0)
             channel_results = []
             for group in sorted(set(groups)):
-                group_msims = unify_msim_channels([msim for msim, msim_group in zip(msims, groups)
-                                                   if msim_group == group])
+                group_msims = unify_msim_channels([msims[index] for index in order if groups[index] == group])
                 channel_results.append(fusion.fuse(
                     group_msims,
                     # compose (no fusion function) still fuses, as a channel needs one image
@@ -2118,6 +2134,7 @@ class MVSRegistration:
                 logging.info('Fusion method: [default method]')
             fuse_func = self.create_fusion_method(fusion_method, sim0)
             if fuse_func:
+                msims = [msims[index] for index in order]
                 saving_zarr = output_filename is not None
                 if output_chunksize is None and saving_zarr:
                     with Timer('fusion: export chunk sizes', verbose=self.logging_time):

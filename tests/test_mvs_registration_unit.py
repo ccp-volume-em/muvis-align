@@ -1177,6 +1177,47 @@ def test_sections_are_packed_onto_the_fusion_z_planes(tmp_path, z_position, z_sc
     assert [bool(plane.any()) for plane in fused.transpose('z', ...).values] == [True, True]
 
 
+@pytest.mark.parametrize('times, expected', [
+    # e.g. a serpentine scan: the second row imaged right to left
+    (['2026-11-25T14:30:55+00:00', '2026-11-25T14:33:50+00:00', '2026-11-25T14:39:40+00:00',
+      '2026-11-25T14:36:45+00:00'], [0, 1, 3, 2]),
+    # the same moment in another time zone
+    (['2026-11-25T15:40:00+01:00', '2026-11-25T14:35:00+00:00'], [1, 0]),
+    # one without a time: none can be placed
+    (['2026-11-25T14:39:40+00:00', None, '2026-11-25T14:30:55+00:00'], [0, 1, 2]),
+])
+def test_acquisition_order_follows_the_metadata_times(times, expected):
+    reg = MVSRegistration()
+    reg.sources = [SimpleNamespace(acquisition_time=time) for time in times]
+
+    assert reg.acquisition_order() == expected
+
+
+@pytest.mark.parametrize('method, expected', [('exclusive', [1, 0]), ('average', [0, 1])])
+def test_only_exclusive_fusion_takes_the_sources_in_acquisition_order(tmp_path, method, expected):
+    """Exclusive keeps the first source covering a pixel, so the earliest acquired goes first; average keeps the
+    source order, so its pixels stay as they were."""
+    import muvis_align.MVSRegistration as mvs_registration_module
+
+    reg = MVSRegistration()
+    reg.init(operation='register', input_path=['data/S000/000_000_0.tiff', 'data/S000/000_001_0.tiff'],
+             output_path=tmp_path.as_posix() + '/', source_metadata={'scale': {'y': '0.032', 'x': '0.032'}})
+    reg.init_data(source_metadata={'scale': {'y': '0.032', 'x': '0.032'}})
+    reg.sources[0].acquisition_time, reg.sources[1].acquisition_time = '2026-11-25T14:39:40', '2026-11-25T14:30:55'
+    given = []
+
+    def recording_fuse(msims, **kwargs):
+        given.extend(msims)
+        return msims[0]
+
+    msims = list(reg.msims)
+    with patch.object(mvs_registration_module.fusion, 'fuse', recording_fuse), \
+            patch.object(mvs_registration_module, 'unify_msim_channels', lambda msims: msims):
+        reg.fuse(msims, fusion_method=method, transform_key=reg.source_transform_key)
+
+    assert [next(index for index, msim in enumerate(msims) if msim is given_msim) for given_msim in given] == expected
+
+
 def test_a_stack_is_stored_2d_and_becomes_3d_only_when_fused(tmp_path):
     """A stack's sources carry no z of their own: fuse() promotes them, spacing the slices by index."""
     source_metadata = {'scale': {'y': '0.032', 'x': '0.032'}}

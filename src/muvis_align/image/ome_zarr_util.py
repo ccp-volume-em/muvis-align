@@ -1,5 +1,6 @@
 import json
 import os
+from xml.etree import ElementTree
 
 import numpy as np
 from multiview_stitcher import spatial_image_utils as si_utils
@@ -56,6 +57,27 @@ def read_ome_zarr_source_metadata(path):
     if metadata is None:
         metadata = _read_ngff_ome_zarr_metadata(path)
     return metadata
+
+
+def read_bioformats2raw_acquisition_time(path):
+    """The AcquisitionDate of an image series of a bioformats2raw store (its numbered group, e.g. store.zarr/0), from
+    the OME-XML beside it, where series n is the n-th Image; None for any other OME-Zarr, or when it states none."""
+    path = os.path.normpath(str(path))
+    series = os.path.basename(path)
+    xml_path = os.path.join(os.path.dirname(path), 'OME', 'METADATA.ome.xml')
+    if not series.isdigit() or not os.path.isfile(xml_path):
+        return None
+    image_index = -1
+    for event, element in ElementTree.iterparse(xml_path, events=('start', 'end')):
+        tag = element.tag.rpartition('}')[2]
+        if event == 'start' and tag == 'Image':
+            image_index += 1
+        elif event == 'end' and image_index == int(series) and tag == 'AcquisitionDate':
+            return (element.text or '').strip() or None
+        elif event == 'end' and image_index == int(series) and tag == 'Image':
+            # the series' Image ends without one
+            return None
+    return None
 
 
 def _build_source_metadata(file_dims, file_shapes, dtype, scales, translation, omero, paths=None):

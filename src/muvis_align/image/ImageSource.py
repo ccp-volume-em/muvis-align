@@ -35,6 +35,8 @@ class ImageSource:
         self.rotation = None
         self.channels = []
         self.creator = ''
+        # ISO 8601 text, from the metadata: None when it states none
+        self.acquisition_time = None
         # spatial dims whose pixel size the file lacks, defaulted to 1
         self.missing_scale = []
         self.missing_metadata = {}

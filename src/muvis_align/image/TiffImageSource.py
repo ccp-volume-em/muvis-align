@@ -29,6 +29,7 @@ class TiffImageSource(ImageSource):
         self.missing_scale = metadata['missing_scale']
         self.channels = metadata['channels']
         self.creator = metadata['creator']
+        self.acquisition_time = metadata['acquisition_time']
         # TODO: check with RGB image if better approach is possible
         self.is_rgb = (self.get_nchannels() in (3, 4))
 

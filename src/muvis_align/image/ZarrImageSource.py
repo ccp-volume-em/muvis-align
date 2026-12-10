@@ -5,7 +5,7 @@ from multiview_stitcher import ngff_utils
 
 from muvis_align.image.ImageSource import ImageSource
 from muvis_align.image.color_conversion import hexrgb_to_rgba
-from muvis_align.image.ome_zarr_util import read_ome_zarr_source_metadata
+from muvis_align.image.ome_zarr_util import read_bioformats2raw_acquisition_time, read_ome_zarr_source_metadata
 
 
 class ZarrImageSource(ImageSource):
@@ -22,6 +22,7 @@ class ZarrImageSource(ImageSource):
         self.pixel_size = self.pixel_sizes[0]
         self.position = metadata.get('position')
         self.rotation = metadata.get('rotation')
+        self.acquisition_time = read_bioformats2raw_acquisition_time(self.filename)
 
         # None when unknown, making _load_data() fall back to the msim reader
         self._level_paths = metadata.get('paths')

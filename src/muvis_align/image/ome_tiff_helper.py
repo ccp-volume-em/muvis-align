@@ -40,24 +40,29 @@ def extract_ome_translation_from_xml(ome_xml, **kwargs):
 
 
 def extract_ome_image_metadata(ome_xml, chunk_size=64 * 1024):
-    """The first Image's position (um), physical pixel size and units, channel names and colours, plus the
-    document's Creator.
+    """The first Image's position (um), physical pixel size and units, channel names and colours and acquisition
+    date, plus the document's Creator.
 
     Pull-parsed in chunks and stopped once settled: a multi-file OME-TIFF repeats the whole dataset's XML in
-    every file. `position` is {} when the XML describes more than one Image (positions then come from
-    source_metadata); scale, units and channels come from the first Image, as in ngff_zarr.
+    every file. `position` and `acquisition_time` are empty when the XML describes more than one Image (which is
+    this file's is not known); scale, units and channels come from the first Image, as in ngff_zarr.
     """
-    parser = ElementTree.XMLPullParser(events=['start'])
+    parser = ElementTree.XMLPullParser(events=['start', 'end'])
     position, scale, units = {}, {}, {}
     channel_names, channel_colors = [], []
     creator = ''
+    acquisition_time = None
     images = 0
     for start in range(0, len(ome_xml), chunk_size):
         parser.feed(ome_xml[start:start + chunk_size])
-        for _event, element in parser.read_events():
+        for event, element in parser.read_events():
             # strip the OME namespace, e.g. '{http://...}Plane'
             tag = element.tag.rpartition('}')[2]
-            if tag == 'OME':
+            if event == 'end':
+                # an element's text is complete only at its end
+                if tag == 'AcquisitionDate' and element.text:
+                    acquisition_time = element.text.strip()
+            elif tag == 'OME':
                 creator = element.get('Creator', '')
             elif tag == 'Image':
                 images += 1
@@ -65,7 +70,7 @@ def extract_ome_image_metadata(ome_xml, chunk_size=64 * 1024):
                     # nothing after a second Image belongs to the first
                     return {'position': {}, 'scale': scale, 'units': units,
                             'channel_names': channel_names, 'channel_colors': channel_colors,
-                            'creator': creator}
+                            'creator': creator, 'acquisition_time': None}
             elif tag == 'Pixels':
                 for dim in 'XYZ':
                     value = element.get(f'PhysicalSize{dim}')
@@ -87,8 +92,8 @@ def extract_ome_image_metadata(ome_xml, chunk_size=64 * 1024):
                     if value is not None:
                         position[dim.lower()] = convert_to_um(float(value),
                                                               element.get(f'{key}Unit', 'um'))
-    return {'position': position, 'scale': scale, 'units': units,
-            'channel_names': channel_names, 'channel_colors': channel_colors, 'creator': creator}
+    return {'position': position, 'scale': scale, 'units': units, 'channel_names': channel_names,
+            'channel_colors': channel_colors, 'creator': creator, 'acquisition_time': acquisition_time}
 
 
 def read_tiff_source_metadata(filename):
@@ -113,7 +118,8 @@ def read_tiff_source_metadata(filename):
         if ome is None:
             # no OME: the pixel size and stage position wherever a vendor wrote them, in um, and its rotation
             spatial = get_spatial_metadata(tif, get_extra_metadata(tif), dict(zip(axes.lower(), series.shape)))
-            ome = {'scale': spatial['pixel_size'], 'position': spatial['position'], 'rotation': spatial['rotation']}
+            ome = {'scale': spatial['pixel_size'], 'position': spatial['position'], 'rotation': spatial['rotation'],
+                   'acquisition_time': spatial['model'].get('Image', {}).get('AcquisitionDate')}
 
     dims, _, _, _ = map_tiff_axes_to_ngff(axes, series.shape)
     shapes = [map_tiff_axes_to_ngff(axes, shape)[1] for shape in level_shapes]
@@ -147,7 +153,8 @@ def read_tiff_source_metadata(filename):
             'pixel_sizes': pixel_sizes, 'position': (ome or {}).get('position') or {},
             'rotation': (ome or {}).get('rotation'),
             'missing_scale': [dim for dim in spatial_dims if dim not in ome_scale],
-            'channels': channels, 'creator': (ome or {}).get('creator') or ''}
+            'channels': channels, 'creator': (ome or {}).get('creator') or '',
+            'acquisition_time': (ome or {}).get('acquisition_time')}
 
 
 def read_tiff_creator(filename):
