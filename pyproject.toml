@@ -45,7 +45,7 @@ dependencies = [
     "fair-metadata-integration>=0.13.0",
     "matplotlib",
     "tqdm",
-    "multiview-stitcher>=0.1.56",
+    "multiview-stitcher>=0.1.60",
     "opencv-python-headless",
     "spatial-image",
     "magic-class",
