@@ -50,7 +50,7 @@ from muvis_align.ui._utils import TemporarilyDisabledWidgets, VisibleActivityDoc
 from muvis_align.ui.bilayers_util import get_section_dict
 from muvis_align.util import OperationCancelled, cancellable, request_cancel, print_dict_simple, \
     SOURCE_METADATA_FIELDS, set_source_metadata_value, parse_channel_color, channels_from_table, parse_block_size, \
-    calculate_rigid_difference, operation_to_past_participle, eval_path, path_param_to_text, \
+    calculate_rigid_difference, operation_to_past_participle, eval_path, path_param_to_list, path_param_to_text, \
     resolve_to_project_dir, relativize_to_project_dir, parse_scale, get_filetitle, print_hbytes, progress_phase, \
     background_luminance, contrasting_color, get_scale_from_transform, get_rotation_from_transform
 
@@ -430,6 +430,12 @@ class Interface:
         # paths are shown normalised on Process, not live while typing
         self.update_input_output_path()
         params = self.params['input_output']
+        if not path_param_to_list(params.get('input_path')):
+            show_warning('No input data: add files or a folder, or + to type a path or pattern such as data/*.tiff')
+            return
+        if not path_param_to_text(params.get('output_path', '')).strip():
+            show_warning('No output folder: choose where the results go, e.g. output/')
+            return
         project_dir = self.get_project_dir()
         output = resolve_to_project_dir(path_param_to_text(params['output_path']), project_dir)
         if not self.reg.is_initialised() or self.need_source_reinit:

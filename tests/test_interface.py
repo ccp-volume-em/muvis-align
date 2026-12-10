@@ -354,6 +354,23 @@ def test_input_output_process_resolves_relative_paths_before_reg_init(
     )
 
 
+@pytest.mark.parametrize("missing, message", [("input_path", "No input data"), ("output_path", "No output folder")])
+def test_input_output_process_says_what_is_missing_instead_of_reading(bare_interface, tmp_path, missing, message):
+    bare_interface.params_path = str(tmp_path / "project.yml")
+    bare_interface.params = {"input_output": {"input_path": "data/input", "output_path": "results"},
+                             "registration": {}}
+    # an emptied list or field leaves no value at all
+    del bare_interface.params["input_output"][missing]
+    bare_interface.reg.is_initialised.return_value = False
+    bare_interface.update_input_output_path = MagicMock()
+
+    with patch.object(interface_module, "show_warning") as show_warning:
+        bare_interface._input_output_process()
+
+    assert show_warning.call_args.args[0].startswith(message)
+    bare_interface.reg.init.assert_not_called()
+
+
 def test_input_output_process_cancelled_while_reading_sources_reads_them_again_next_time(
     bare_interface, tmp_path, mocked_activity_contexts
 ):
