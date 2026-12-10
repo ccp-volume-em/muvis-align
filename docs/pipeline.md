@@ -161,6 +161,7 @@ registration:
 
   # Pairing strategy
   pairing: orthogonal       # orthogonal, stack, split; default = multiview-stitcher's own pairing
+  overlap_margin: 0         # widen each image by this fraction of its size (0.1 = 10% each side) to find/register overlaps
 
   # Global resolution method
   groupwise_resolution_method: global_optimization  # or other methods

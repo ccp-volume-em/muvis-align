@@ -1469,17 +1469,20 @@ def _stub_preview_registration_deps(bare_interface, monkeypatch, label1="image-0
     bare_interface.run_pre_processing = MagicMock(return_value=True)
 
 
-@pytest.mark.parametrize(("change", "selections"), [("method", 1), ("pair", 2), ("pre_processing", 2)])
+@pytest.mark.parametrize(("change", "selections"),
+                         [("method", 1), ("pair", 2), ("pre_processing", 2), ("overlap_margin", 2)])
 def test_run_preview_registration_reuses_the_overlap_until_its_data_or_pair_changes(
     bare_interface, monkeypatch, mocked_activity_contexts, change, selections
 ):
-    """The overlap crop depends only on the pre-processing settings and the selected pair, never on the
-    registration method."""
+    """The overlap crop depends only on the pre-processing settings, the selected pair and the overlap margin,
+    never on the registration method."""
     _stub_preview_registration_deps(bare_interface, monkeypatch)
     assert bare_interface.run_preview_registration() is not None
 
     if change == "method":
         bare_interface.params["registration"] = {"method": "sift"}
+    elif change == "overlap_margin":
+        bare_interface.params["registration"] = {"method": "orb", "overlap_margin": 0.1}
     elif change == "pair":
         bare_interface.param_widgets["registration.reg_preview_image2"] = SimpleNamespace(get_value=lambda: "image-2")
     else:

@@ -13,7 +13,8 @@ saved by the plugin and run by `run.py`. Settings without a template entry stay 
 - registration
   - operation (register / fuse / merge / convert)
   - pairing, method, transform_type, normalisation, gaussian_sigma, max_keypoints, inlier_threshold_factor,
-    max_trials, ransac_iterations, channel, split_binning, n_parallel_pairwise_regs, groupwise_resolution_method
+    max_trials, ransac_iterations, channel, split_binning, overlap_margin, n_parallel_pairwise_regs,
+    groupwise_resolution_method
   - post_registration_quality_threshold
   - metrics (Python API only, not in the template)
 - fusion

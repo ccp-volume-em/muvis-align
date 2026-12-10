@@ -129,8 +129,9 @@ def test_grid_point_pairs_put_30_along_the_longest_side_at_least_3_along_any_and
     assert (len(np.unique(fixed[:, 0])), len(np.unique(fixed[:, 1]))) == expected
 
 
-@pytest.mark.parametrize('offset, overlaps, widen', [(1000.0, False, False), (60.0, True, False), (60.0, True, True)])
-def test_get_overlap_images_says_plainly_when_two_images_do_not_overlap(offset, overlaps, widen):
+@pytest.mark.parametrize('offset, overlaps, widen, margin', [
+    (1000.0, False, False, 0), (60.0, True, False, 0), (60.0, True, True, 0), (105.0, True, False, 0.1)])
+def test_get_overlap_images_says_plainly_when_two_images_do_not_overlap(offset, overlaps, widen, margin):
     sims = [make_sim(np.ones((100, 100), np.float32), translation={'y': 0.0, 'x': x_offset}, transform_key='source')
             for x_offset in (0.0, offset)]
     if widen:
@@ -139,11 +140,13 @@ def test_get_overlap_images_says_plainly_when_two_images_do_not_overlap(offset, 
             sim.attrs['transforms']['source'] = widen_xaffine_to_3d(sim.attrs['transforms']['source'])
 
     if overlaps:
-        overlap1, overlap2, _ = get_overlap_images(sims[0], sims[1], 'source')
-        assert overlap1.sizes['x'] >= 40 and overlap2.sizes['x'] >= 40
+        overlap1, overlap2, _ = get_overlap_images(sims[0], sims[1], 'source', overlap_margin=margin)
+        # 5 apart, each widened by 10 (10% of 100): the 5 nearest columns of each, as no image extends further
+        min_width = 5 if margin else 40
+        assert overlap1.sizes['x'] >= min_width and overlap2.sizes['x'] >= min_width
     else:
         with pytest.raises(NoOverlapError):
-            get_overlap_images(sims[0], sims[1], 'source')
+            get_overlap_images(sims[0], sims[1], 'source', overlap_margin=margin)
 
 
 @pytest.mark.parametrize('base_transform_key', [None, 'source_metadata'])

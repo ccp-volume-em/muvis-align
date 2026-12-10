@@ -13,8 +13,24 @@ from muvis_align.image.util import (
     _sweep_candidate_pairs,
     create_overlap_shapes,
     create_image_shapes,
+    find_candidate_overlap_pairs,
+    overlap_margin_tolerance,
     set_oriented_bounding_box_edges,
 )
+
+
+def test_overlap_margin_widens_tiles_by_a_fraction_of_their_size_but_not_a_single_plane():
+    # two single-plane 10 x 10 tiles, 1 apart in x
+    tiles = [{'shape': {'z': 1, 'y': 10, 'x': 10}, 'spacing': {'z': 1.0, 'y': 1.0, 'x': 1.0},
+              'origin': {'z': 0.0, 'y': 0.0, 'x': x}} for x in (0.0, 11.0)]
+
+    assert overlap_margin_tolerance(tiles, 0) is None
+    tolerance = overlap_margin_tolerance(tiles, 0.1)
+    assert tolerance == {'y': 1.0, 'x': 1.0}
+    assert find_candidate_overlap_pairs(tiles) == []
+    assert find_candidate_overlap_pairs(tiles, overlap_tolerance=tolerance) == [(0, 1)]
+    # the caller's geometry is left as it was
+    assert tiles[1]['origin']['x'] == 11.0 and tiles[1]['shape']['x'] == 10
 
 
 def test_create_overlap_shapes_projects_singleton_z_planes_to_2d():

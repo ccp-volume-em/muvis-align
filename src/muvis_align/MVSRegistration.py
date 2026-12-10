@@ -157,6 +157,12 @@ def estimated_pair_cost(graph, edge):
     return graph.edges[edge].get('overlap', 0) / pixel_size
 
 
+def get_overlap_margin(params):
+    """The registration's overlap margin, a fraction of the image size: 0 when blank."""
+    overlap_margin = (params or {}).get('overlap_margin')
+    return max(float(overlap_margin), 0.0) if is_valid_value(overlap_margin) else 0.0
+
+
 def resolve_registration_channel(msim, channel, chosen=None):
     """The 'c' label to register on in this msim, from `channel` as an index or a label. A label
     msim lacks - files that name their channel differently, even within one project - falls back
@@ -1312,8 +1318,8 @@ class MVSRegistration:
     def select_pair_overlap(self, msim1, msim2, params=None):
         """The pair's overlap images at the resolution multiview_stitcher would auto-select for it.
 
-        Depends only on the source data and the registration channel, not the method or its parameters, so it can
-        be cached across parameter changes. See register_overlap() to register on it.
+        Depends only on the source data, the registration channel and the overlap margin, not the method or its
+        parameters, so it can be cached across parameter changes. See register_overlap() to register on it.
         """
         params = params or {}
         # the binning and overlap helpers below do not handle a 'c' dim themselves
@@ -1338,7 +1344,7 @@ class MVSRegistration:
                 binned.append(sim_b)
             sim1, sim2 = binned
 
-        return get_overlap_images(sim1, sim2, self.source_transform_key)
+        return get_overlap_images(sim1, sim2, self.source_transform_key, overlap_margin=get_overlap_margin(params))
 
     def register_overlap(self, overlap1, overlap2, sims_pixel_space, params=None):
         """Register an overlap crop from select_pair_overlap().
@@ -1403,8 +1409,10 @@ class MVSRegistration:
         n_parallel_pairwise_regs = params.get('n_parallel_pairwise_regs')
         # None or 0 is automatic; a yaml value may be a float
         n_parallel_pairwise_regs = int(n_parallel_pairwise_regs) if n_parallel_pairwise_regs else None
+        overlap_margin = get_overlap_margin(params)
         logging.info(f"Pair registration settings: pairing {pairing or 'default'}, method {params.get('method')},"
                      f" transform {params.get('transform_type')}, channel {params.get('channel')},"
+                     f" overlap margin {overlap_margin:g},"
                      f" workers {n_parallel_pairwise_regs or f'automatic ({default_pair_workers})'},"
                      f" registration dimension {getattr(self, 'registration_dimension', None) or 'space'}")
 
@@ -1438,7 +1446,8 @@ class MVSRegistration:
                                                                      self._msim_transforms)]
                 origins = np.array([get_sim_position_final(sim, position, get_center=True)
                                     for sim, position in zip(shape_sims, self.positions)])
-                sizes = [get_sim_physical_size(sim) for sim in shape_sims]
+                sizes = [{dim: size * (1 + 2 * overlap_margin) for dim, size in get_sim_physical_size(sim).items()}
+                         for sim in shape_sims]
             with Timer('pair registration: get_pairs', verbose=self.logging_time):
                 pairs, _ = get_pairs(origins, sizes)
             if SPLIT in pairing:
@@ -1457,8 +1466,6 @@ class MVSRegistration:
         logging.info(f'Registration method: {reg_method}')
         logging.info('Registering pairs...')
         # a full pyramid per source lets compute_pairwise_registrations select each pair's resolution
-
-        overlap_tolerance = 0
 
         # ******* start MVS registration functions
 
@@ -1495,6 +1502,10 @@ class MVSRegistration:
                         adapted = current_transform.sel(x_in=relevant_dim_names, x_out=relevant_dim_names)
                         scale_node.ds[self.source_transform_key] = adapted
 
+        overlap_tolerance = overlap_margin_tolerance(msims_reg, overlap_margin) or 0
+        if overlap_tolerance:
+            logging.info(f'Overlap tolerance: {overlap_tolerance}')
+
         try:
             # fusion off: dask's fused key names drop the unique token, so per-pair crop chains can collide
             # and a pair silently registers another pair's crop
@@ -1502,7 +1513,8 @@ class MVSRegistration:
                 # multiview_stitcher would test every source within the largest one's diameter: with overview
                 # images among tiles, nearly every pair
                 graph_pairs = (pairs if pairs is not None
-                               else find_candidate_overlap_pairs(msims_reg, self.source_transform_key))
+                               else find_candidate_overlap_pairs(msims_reg, self.source_transform_key,
+                                                                 overlap_tolerance=overlap_tolerance))
                 if pairs is None:
                     logging.info(f'#candidate pairs: {len(graph_pairs)}')
                 raise_if_cancelled()

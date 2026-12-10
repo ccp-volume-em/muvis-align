@@ -673,29 +673,34 @@ def test_register_pairs_one_compute_a_pair_matches_across_thread_counts(tmp_path
         np.testing.assert_array_equal(threaded[edge][1], transform)
 
 
-def test_register_pairs_default_pairing_hands_over_candidates_for_the_same_graph(tmp_path):
+@pytest.mark.parametrize('overlap_margin', [None, 0.3])
+def test_register_pairs_default_pairing_hands_over_candidates_for_the_same_graph(tmp_path, overlap_margin):
     """Left to search itself, multiview_stitcher pairs every source within the largest one's
     diameter - with overview images among tiles, nearly every pair. It gets the bounding-box
-    candidates instead, and must end up with the graph its own search gives."""
+    candidates instead, and must end up with the graph its own search gives, at the same margin."""
     import dask
     from multiview_stitcher import mv_graph
     import muvis_align.MVSRegistration as mvs_registration_module
+    from muvis_align.image.util import overlap_margin_tolerance
 
     reg = prepared_registration(S000_TILES, tmp_path)
     original = mvs_registration_module.build_view_adjacency_graph
     handed = []
 
     def recording(msims, transform_key, pairs, **kwargs):
-        handed.append(pairs)
+        handed.append((pairs, kwargs['overlap_tolerance']))
         return original(msims, transform_key, pairs, **kwargs)
 
     with patch.object(mvs_registration_module, 'build_view_adjacency_graph', recording):
-        reg.register_pairs(reg.register_msims, params={'method': 'phase_correlation', 'pairing': 'default'})
+        reg.register_pairs(reg.register_msims, params={'method': 'phase_correlation', 'pairing': 'default',
+                                                       'overlap_margin': overlap_margin})
+    tolerance = overlap_margin_tolerance(reg.pair_msims, overlap_margin) or 0
     with dask.config.set(scheduler='threads'):
         own = mv_graph.build_view_adjacency_graph_from_msims(reg.pair_msims, transform_key=reg.source_transform_key,
-                                                             overlap_tolerance=0)
+                                                             overlap_tolerance=tolerance)
 
-    assert handed and handed[0] is not None
+    assert handed and handed[0][0] is not None
+    assert handed[0][1] == tolerance
     assert {frozenset(edge) for edge in reg.pairs_graph.edges} == {frozenset(edge) for edge in own.edges}
 
 

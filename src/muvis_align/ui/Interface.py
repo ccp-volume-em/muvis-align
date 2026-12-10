@@ -25,7 +25,8 @@ from muvis_align.constants import zarr_extension, tiff_extension, fusion_temp_su
     spatial_unit, registration_method_params
 from muvis_align.file.project_yaml import (read_params, get_template_params, get_unknown_params, write_params,
                                              update_params)
-from muvis_align.MVSRegistration import MVSRegistration, RegState, metric_value_range, registration_method_kind
+from muvis_align.MVSRegistration import (MVSRegistration, RegState, get_overlap_margin, metric_value_range,
+                                         registration_method_kind)
 from muvis_align.image.util import get_sim_position_final, \
     create_image_shapes, create_overlap_shapes, build_source_stack_props, \
     draw_keypoints_matches_napari, grid_point_pairs, get_transforms, copy_transforms_to_msims, NoOverlapError, \
@@ -1616,9 +1617,10 @@ class Interface:
                                         desc='Preview registration'):
                     registration_params = self.params['registration']
                     channel = registration_params.get('channel')
-                    cache_key = (index1, index2, channel, self.reg.preprocess_settings(pre_processing_params))
+                    cache_key = (index1, index2, channel, get_overlap_margin(registration_params),
+                                 self.reg.preprocess_settings(pre_processing_params))
                     cache = self._preview_overlap_cache
-                    # the crop depends only on the pair, channel and pre-processing, so method changes reuse it
+                    # the crop depends only on the pair, channel, margin and pre-processing: method changes reuse it
                     if cache is not None and cache['key'] == cache_key:
                         msim1, msim2 = cache['msims']
                         overlap1, overlap2, sims_pixel_space = cache['overlap1'], cache['overlap2'], cache['sims_pixel_space']

@@ -1734,12 +1734,33 @@ def _filter_candidate_overlap_pairs(all_stack_props):
     return _sweep_candidate_pairs(mins, maxs), mins, maxs
 
 
-def find_candidate_overlap_pairs(items, transform_key=None):
+def find_candidate_overlap_pairs(items, transform_key=None, overlap_tolerance=None):
     """(i, j) index pairs, i < j, of the sims/msims whose bounding boxes overlap: every pair that
     can overlap, and few others - a candidate list for an exact overlap test to confirm.
+    With *overlap_tolerance* (as multiview_stitcher's), each box is first widened by it.
     """
-    pairs, _, _ = _filter_candidate_overlap_pairs(stack_props_from_any(items, transform_key))
+    all_stack_props = stack_props_from_any(items, transform_key)
+    if overlap_tolerance:
+        # extend_stack_props changes the dict it is given
+        all_stack_props = [si_utils.extend_stack_props(copy.deepcopy(props), overlap_tolerance)
+                           for props in all_stack_props]
+    pairs, _, _ = _filter_candidate_overlap_pairs(all_stack_props)
     return [(int(first), int(second)) for first, second in pairs]
+
+
+def overlap_margin_tolerance(items, margin, transform_key=None):
+    """multiview_stitcher's overlap_tolerance for a *margin* given as a fraction of the sources' (median) size, per
+    spatial dimension; None for no margin."""
+    if not margin:
+        return None
+    all_stack_props = stack_props_from_any(items, transform_key)
+    tolerance = {}
+    for dim in all_stack_props[0]['shape']:
+        # a single plane has no thickness to widen by: its neighbouring sections must stay apart
+        if np.median([props['shape'][dim] for props in all_stack_props]) > 1:
+            sizes = [props['shape'][dim] * props['spacing'][dim] for props in all_stack_props]
+            tolerance[dim] = float(margin * np.median(sizes))
+    return tolerance
 
 
 def _sweep_candidate_pairs(mins, maxs, chunk_candidates=4_000_000):
@@ -2037,7 +2058,7 @@ class NoOverlapError(ValueError):
     """Two images that do not overlap where an overlap is needed."""
 
 
-def get_overlap_images(sim1, sim2, transform_key):
+def get_overlap_images(sim1, sim2, transform_key, overlap_margin=0):
     sims = [sim1.squeeze(), sim2.squeeze()]
     # functionality copied from registration.register_pair_of_msims()
     spatial_dims = si_utils.get_spatial_dims_from_sim(sim1)
@@ -2049,6 +2070,9 @@ def get_overlap_images(sim1, sim2, transform_key):
         sim.attrs['transforms'][transform_key] = adapted_transform
 
     stack_props = [si_utils.get_stack_properties_from_sim(sim, transform_key=transform_key) for sim in sims]
+    overlap_tolerance = overlap_margin_tolerance(stack_props, overlap_margin)
+    if overlap_tolerance:
+        stack_props = [si_utils.extend_stack_props(props, overlap_tolerance) for props in stack_props]
     _, intersection = mv_graph.get_overlap_between_pair_of_stack_props(*stack_props)
     if intersection is None:
         raise NoOverlapError('the images do not overlap')
@@ -2056,7 +2080,8 @@ def get_overlap_images(sim1, sim2, transform_key):
     result = _get_overlap_bboxes(
         sims[0],
         sims[1],
-        input_transform_key=transform_key
+        input_transform_key=transform_key,
+        overlap_tolerance=overlap_tolerance,
     )
     lowers, uppers = result['lowers'], result['uppers']
 

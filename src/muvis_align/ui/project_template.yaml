@@ -286,6 +286,16 @@ parameters:
     optional: True
     section_id: "registration"
     mode: "beginner"
+  - name: overlap_margin
+    type: float
+    label: "Overlap margin"
+    description: "Extra margin around each image when finding and registering overlaps, as a fraction of the image size in x, y (and z for 3D images): 0.1 adds 10% on each side, to find overlaps the stage positions underestimate (0 or blank = none)"
+    default: 0
+    cli_tag: "--overlap_margin"
+    cli_order: 20
+    optional: True
+    section_id: "registration"
+    mode: "beginner"
   - name: transform_type
     type: dropdown
     label: "Transform type"
