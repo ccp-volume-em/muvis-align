@@ -92,6 +92,10 @@ quarter of the job's memory), so the peak scales with the job: 33.3GB on a 64GB 
 ESSENTIAL
 
 - [ ] 19:30 CET time close napari - long time to actually close node
+- [ ] multiview-stitcher 0.1.66: 0.1.61-0.1.65 pin ngff-zarr <0.44 (we need >=0.50); upstream #207 (7e16928) lifts it,
+  unreleased. Once 0.1.66 is on PyPI: require it in pyproject/requirements, full suite, and fused pixels identical to
+  0.1.60 (merge of data/S000 and data/3d, average/exclusive/additive) - its fusion was reworked. Not a git pin: PyPI
+  refuses one, and muvis-align's release needs PyPI.
 
 MINOR
 
