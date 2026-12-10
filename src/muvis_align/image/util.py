@@ -12,6 +12,7 @@ import numpy as np
 import networkx as nx
 from multiview_stitcher import msi_utils, param_utils, fusion, mv_graph
 from multiview_stitcher import spatial_image_utils as si_utils
+from multiview_stitcher.transformation import transform_pts
 from multiview_stitcher.registration import _get_overlap_bboxes, sims_to_intrinsic_coord_system, \
     get_affine_from_intrinsic_affine
 from scipy.spatial import ConvexHull
@@ -944,6 +945,43 @@ def grid_point_pairs(fixed_shape, moving_shape, affine_matrix, points_on_longest
     moving_points = (matrix @ homogeneous.T).T[:, :ndim]
     matches = np.column_stack([np.arange(len(fixed_points))] * 2)
     return fixed_points, moving_points, matches, np.ones(len(fixed_points), dtype=bool)
+
+
+def crop_to_pixels(image):
+    """The image without its blank (NaN) border, and where the kept part starts, per axis."""
+    data = np.asarray(image)
+    filled = ~np.isnan(data)
+    if not filled.any():
+        return data, np.zeros(data.ndim)
+    ranges = [np.flatnonzero(filled.any(axis=tuple(other for other in range(data.ndim) if other != axis)))
+              for axis in range(data.ndim)]
+    starts = np.array([indices[0] for indices in ranges], dtype=float)
+    return data[tuple(slice(indices[0], indices[-1] + 1) for indices in ranges)], starts
+
+
+def preview_point_pairs(fixed_image, moving_image, results):
+    """(fixed image, fixed points, moving image, moving points, matches, inliers) to show a pair's registration side by
+    side: each image cropped to its own pixels, as the pair's common grid holds blank where only the other has them.
+    A registration giving only a transform shows a grid of points over the fixed image."""
+    fixed_image, fixed_start = crop_to_pixels(fixed_image)
+    moving_image, moving_start = crop_to_pixels(moving_image)
+    fixed_points = np.asarray(results.get('fixed_points', []), dtype=float)
+    if len(fixed_points) == 0 and 'affine_matrix' in results:
+        ndim = fixed_image.ndim
+        matrix = np.asarray(results['affine_matrix'], dtype=float)[-(ndim + 1):, -(ndim + 1):]
+        # the matrix takes the common grid's pixels: from the shown fixed pixels to the shown moving ones
+        from_fixed, to_moving = np.eye(ndim + 1), np.eye(ndim + 1)
+        from_fixed[:ndim, ndim], to_moving[:ndim, ndim] = fixed_start, -moving_start
+        fixed_points, moving_points, matches, inliers = grid_point_pairs(
+            fixed_image.shape, moving_image.shape, to_moving @ matrix @ from_fixed)
+        return fixed_image, fixed_points, moving_image, moving_points, matches, inliers
+    moving_points = np.asarray(results.get('moving_points', []), dtype=float)
+    if len(fixed_points):
+        fixed_points = fixed_points - fixed_start[-fixed_points.shape[1]:]
+    if len(moving_points):
+        moving_points = moving_points - moving_start[-moving_points.shape[1]:]
+    return (fixed_image, fixed_points, moving_image, moving_points, results.get('matches', []),
+            results.get('inliers', []))
 
 
 def draw_keypoints_matches_napari(image1, points1, image2, points2, matches=[], inliers=[],
@@ -2061,8 +2099,9 @@ class NoOverlapError(ValueError):
 def get_overlap_images(sim1, sim2, transform_key, overlap_margin=0):
     sims = [sim1.squeeze(), sim2.squeeze()]
     # functionality copied from registration.register_pair_of_msims()
-    spatial_dims = si_utils.get_spatial_dims_from_sim(sim1)
-    
+    # the squeezed dims: a single z plane is cropped and registered in 2D
+    spatial_dims = si_utils.get_spatial_dims_from_sim(sims[0])
+
     # Adapt transforms to match image dimensions (handles 3D transform on 2D images)
     for sim in sims:
         original_transform = sim.attrs['transforms'][transform_key]
@@ -2070,6 +2109,8 @@ def get_overlap_images(sim1, sim2, transform_key, overlap_margin=0):
         sim.attrs['transforms'][transform_key] = adapted_transform
 
     stack_props = [si_utils.get_stack_properties_from_sim(sim, transform_key=transform_key) for sim in sims]
+    image_corners = np.concatenate([mv_graph.get_vertices_from_stack_props(props).reshape(-1, len(spatial_dims))
+                                    for props in stack_props])
     overlap_tolerance = overlap_margin_tolerance(stack_props, overlap_margin)
     if overlap_tolerance:
         stack_props = [si_utils.extend_stack_props(props, overlap_tolerance) for props in stack_props]
@@ -2084,6 +2125,12 @@ def get_overlap_images(sim1, sim2, transform_key, overlap_margin=0):
         overlap_tolerance=overlap_tolerance,
     )
     lowers, uppers = result['lowers'], result['uppers']
+    if overlap_tolerance:
+        # the widened box reaches past both images: kept to where either has pixels, in the fixed image's space
+        fixed_affine = np.asarray(si_utils.get_affine_from_sim(sims[0], transform_key=transform_key)).squeeze()
+        corners = transform_pts(image_corners, np.linalg.inv(fixed_affine))
+        lowers[0] = np.maximum(lowers[0], corners.min(axis=0))
+        uppers[0] = np.minimum(uppers[0], corners.max(axis=0))
 
     reg_sims_spacing = [
         si_utils.get_spacing_from_sim(sim) for sim in sims

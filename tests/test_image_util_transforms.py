@@ -7,7 +7,7 @@ from multiview_stitcher import msi_utils, param_utils
 from muvis_align.image.util import (_adapt_transform_to_image_dims, copy_transforms_to_msims,
                                     draw_keypoints_matches_napari, gaussian_filter_sim, get_msim_transform_keys,
                                     get_overlap_images, grid_point_pairs, make_msims_3d, NoOverlapError,
-                                    restore_msims_transform, set_msim_affine, snapshot_msims_transform,
+                                    preview_point_pairs, restore_msims_transform, set_msim_affine, snapshot_msims_transform,
                                     widen_xaffine_to_3d, widened_affine_matrix)
 from muvis_align.util import create_transform
 from tests.data_builders import make_msim, make_sim
@@ -129,10 +129,15 @@ def test_grid_point_pairs_put_30_along_the_longest_side_at_least_3_along_any_and
     assert (len(np.unique(fixed[:, 0])), len(np.unique(fixed[:, 1]))) == expected
 
 
-@pytest.mark.parametrize('offset, overlaps, widen, margin', [
-    (1000.0, False, False, 0), (60.0, True, False, 0), (60.0, True, True, 0), (105.0, True, False, 0.1)])
-def test_get_overlap_images_says_plainly_when_two_images_do_not_overlap(offset, overlaps, widen, margin):
-    sims = [make_sim(np.ones((100, 100), np.float32), translation={'y': 0.0, 'x': x_offset}, transform_key='source')
+@pytest.mark.parametrize('offset, overlaps, widen, margin, dims', [
+    (1000.0, False, False, 0, 'yx'), (60.0, True, False, 0, 'yx'), (60.0, True, True, 0, 'yx'),
+    (105.0, True, False, 0.1, 'yx'),
+    # a single z plane is cropped in 2D
+    (60.0, True, False, 0, 'zyx'), (105.0, True, False, 0.1, 'zyx')])
+def test_get_overlap_images_says_plainly_when_two_images_do_not_overlap(offset, overlaps, widen, margin, dims):
+    shape = (100, 100) if dims == 'yx' else (1, 100, 100)
+    sims = [make_sim(np.ones(shape, np.float32), dims=dims, translation={dim: 0.0 for dim in dims} | {'x': x_offset},
+                     transform_key='source')
             for x_offset in (0.0, offset)]
     if widen:
         # a 3D transform on a 2D image, as a promoted msim leaves it
@@ -144,9 +149,50 @@ def test_get_overlap_images_says_plainly_when_two_images_do_not_overlap(offset, 
         # 5 apart, each widened by 10 (10% of 100): the 5 nearest columns of each, as no image extends further
         min_width = 5 if margin else 40
         assert overlap1.sizes['x'] >= min_width and overlap2.sizes['x'] >= min_width
+        assert overlap1.dims == overlap2.dims == ('y', 'x')
+        # the margin goes no further than either image's pixels: not above or below these side-by-side tiles
+        assert overlap1.sizes['y'] <= 101 and overlap2.sizes['y'] <= 101
     else:
         with pytest.raises(NoOverlapError):
             get_overlap_images(sims[0], sims[1], 'source', overlap_margin=margin)
+
+
+def _blank_except(shape, rows, columns):
+    image = np.full(shape, np.nan, np.float32)
+    image[rows, columns] = 1.0
+    return image
+
+
+def test_a_preview_shows_each_image_without_its_blank_border_and_moves_its_points_with_it():
+    # on the pair's common grid each has pixels only where it lies, e.g. widened by an overlap margin
+    fixed, moving = _blank_except((5, 8), slice(1, 4), slice(2, 7)), _blank_except((5, 8), slice(0, 5), slice(0, 4))
+    results = {'fixed_points': [[1.0, 2.0], [3.0, 6.0]], 'moving_points': [[1.0, 0.0], [3.0, 3.0]],
+               'matches': [[0, 0], [1, 1]], 'inliers': [True, False]}
+
+    shown_fixed, fixed_points, shown_moving, moving_points, matches, inliers = preview_point_pairs(fixed, moving,
+                                                                                                    results)
+
+    assert shown_fixed.shape == (3, 5) and shown_moving.shape == (5, 4)
+    assert not np.isnan(shown_fixed).any() and not np.isnan(shown_moving).any()
+    np.testing.assert_array_equal(fixed_points, [[0.0, 0.0], [2.0, 4.0]])
+    np.testing.assert_array_equal(moving_points, results['moving_points'])
+    assert (matches, inliers) == (results['matches'], results['inliers'])
+
+
+def test_a_transform_only_preview_puts_its_grid_on_the_shown_fixed_pixels():
+    fixed, moving = _blank_except((30, 60), slice(0, 30), slice(20, 60)), _blank_except((30, 60), slice(0, 30),
+                                                                                          slice(0, 45))
+    # the common grid's fixed pixels lie 3 columns further in the moving image
+    translation = np.eye(3)
+    translation[1, 2] = 3.0
+
+    shown_fixed, fixed_points, _, moving_points, _, _ = preview_point_pairs(fixed, moving,
+                                                                            {'affine_matrix': translation})
+
+    assert shown_fixed.shape == (30, 40)
+    assert (fixed_points >= 0).all() and (fixed_points < shown_fixed.shape).all()
+    # 20 blank columns cropped from the fixed image, none from the moving one
+    np.testing.assert_allclose(moving_points, fixed_points + [0.0, 23.0])
 
 
 @pytest.mark.parametrize('base_transform_key', [None, 'source_metadata'])

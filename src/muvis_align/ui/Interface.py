@@ -29,7 +29,7 @@ from muvis_align.MVSRegistration import (MVSRegistration, RegState, get_overlap_
                                          registration_method_kind)
 from muvis_align.image.util import get_sim_position_final, \
     create_image_shapes, create_overlap_shapes, build_source_stack_props, \
-    draw_keypoints_matches_napari, grid_point_pairs, get_transforms, copy_transforms_to_msims, NoOverlapError, \
+    draw_keypoints_matches_napari, preview_point_pairs, get_transforms, copy_transforms_to_msims, NoOverlapError, \
     promoted_geometry, metric_to_rgb, get_msim_level_data, get_contrast_limits, get_dtype_contrast_limits, \
     get_msim_image0, wrap_sims_as_msims, extract_sims_from_fused, extract_sims_from_msims, \
     snapshot_msims_transform, restore_msims_transform, \
@@ -1676,14 +1676,8 @@ class Interface:
             # metrics shown before the (slower) feature layers replace the view
             flush_paint_events()
 
-        fixed_points = results.get('fixed_points', [])
-        moving_points = results.get('moving_points', [])
-        matches = results.get('matches', [])
-        inliers = results.get('inliers', [])
-        if len(fixed_points) == 0 and 'affine_matrix' in results:
-            # a method giving only a transform (phase correlation, elastix): a grid shows its offsets
-            fixed_points, moving_points, matches, inliers = grid_point_pairs(
-                np.shape(overlap1), np.shape(overlap2), results['affine_matrix'])
+        overlap1, fixed_points, overlap2, moving_points, matches, inliers = preview_point_pairs(
+            overlap1, overlap2, results)
         with Timer('preview_registration: show feature layers', verbose=self._timing_verbose()):
             self._detach_view(self.view_mode)
             # both crops are resampled to the fixed one's pixel size: shown at it, as the overview shows the sources
