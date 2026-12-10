@@ -1,6 +1,7 @@
 import json
 import os
 import warnings
+from pathlib import Path
 
 import yaml
 
@@ -99,7 +100,10 @@ def test_project_parameters_fit_the_template(tmp_path):
         graph = {entity['@id']: entity for entity in json.load(file)['@graph']}
     assert graph['./']['mainEntity'] == {'@id': 'project_template.yaml'}
     assert graph['parameters.yaml']['about'] == {'@id': '#run'}
-    assert graph['#run']['object'] == {'@id': tmp_path.resolve().as_uri() + '/'}
-    assert graph[tmp_path.resolve().as_uri() + '/']['name'] == 'Source images'
-    assert graph['source-images.csv']['about'] == {'@id': tmp_path.resolve().as_uri() + '/'}
+    # the sources stay outside the crate: a local id, with where they are relative to it
+    sources_id = '#dataset-Source%20images'
+    assert graph['#run']['object'] == {'@id': sources_id}
+    assert graph[sources_id]['name'] == 'Source images'
+    assert graph[sources_id]['localPath'] == Path(os.path.relpath(tmp_path, output_dir)).as_posix()
+    assert graph['source-images.csv']['about'] == {'@id': sources_id}
     assert (output_dir / 'registered.ome.zarr' / 'ro-crate-metadata.json').exists()
