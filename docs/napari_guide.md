@@ -160,6 +160,7 @@ Settings only some methods read are greyed out for the others.
 | Pairing | Which sources are registered against each other: **Default** (multiview-stitcher's own), **Orthogonal** (leaves out diagonal and very small overlaps), **Stack** (consecutive sources) or **Split: 2D x/y first** (each plane's or channel's tiles first, then the stitched planes or channels against each other) |
 | Transform type | **Translation**, **Rigid**, **Affine** or **Similarity** |
 | Method | Pairwise registration: **Phase correlation**, **SIFT**, **ORB**, **CPD**, **Elastix** or **ANTs** |
+| Overlap margin | Widens each image by this fraction of its size when finding and registering overlaps (0.1 adds 10% on each side; in z only for 3D images), for overlaps the stage positions underestimate: pairs otherwise missed, or registered on too thin a crop. 0 or empty for none |
 | Normalisation | SIFT, ORB and CPD: normalise each overlap before registering it (pre-processing's applies to every method) |
 | Gaussian sigma | SIFT, ORB and CPD: Gaussian blur of each overlap; 0 or empty for none (pre-processing's applies to every method) |
 | Max keypoints | SIFT, ORB and CPD: the most keypoints per image (CPD keeps the largest) |
