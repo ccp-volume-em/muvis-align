@@ -1053,6 +1053,10 @@ out of date, as it was made from the previous images.</p>
 <td>Pairwise registration: <strong>Phase correlation</strong>, <strong>SIFT</strong>, <strong>ORB</strong>, <strong>CPD</strong>, <strong>Elastix</strong> or <strong>ANTs</strong></td>
 </tr>
 <tr>
+<td>Overlap margin</td>
+<td>Widens each image by this fraction of its size when finding and registering overlaps (0.1 adds 10% on each side; in z only for 3D images), for overlaps the stage positions underestimate: pairs otherwise missed, or registered on too thin a crop. 0 or empty for none</td>
+</tr>
+<tr>
 <td>Normalisation</td>
 <td>SIFT, ORB and CPD: normalise each overlap before registering it (pre-processing's applies to every method)</td>
 </tr>

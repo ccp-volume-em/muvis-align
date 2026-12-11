@@ -27,7 +27,7 @@ import napari
 import yaml
 from qtpy.QtCore import QPoint, QRect, QSize, Qt, QTimer
 from qtpy.QtGui import QColor, QCursor, QPainter, QPen
-from qtpy.QtWidgets import QApplication, QMessageBox, QWidget
+from qtpy.QtWidgets import QApplication, QMessageBox, QToolTip, QWidget
 
 TUTORIAL_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_DIR = os.path.dirname(os.path.dirname(TUTORIAL_DIR))
@@ -157,6 +157,8 @@ def wait_until(moment):
 def point_at(native_widget, rect=None):
     """Glide the mouse onto a widget (or a rect of it) at a hand's pace, so the video shows what is used next."""
     target = native_widget.mapToGlobal((rect or native_widget.rect()).center())
+    # a tooltip left open covers the row below it, hiding that row's label from the mouse
+    QToolTip.hideText()
     if pace['fast']:
         QCursor.setPos(target)
         QApplication.processEvents()
@@ -249,8 +251,13 @@ def run_step(step, widget, viewer, project_path, marker):
         click_here(marker)
         param_widget.value = value.replace('{project}', project_path) if isinstance(value, str) else value
     if 'point' in step:
-        # resting there brings up the setting's tooltip, its description
-        point_at(interface.param_widgets[step['point']].widget.native)
+        # resting on the label brings up the setting's tooltip, its description; a table has no label
+        param_widget = interface.param_widgets[step['point']].widget
+        labeled = param_widget._labeled_widget()
+        label = labeled._label_widget if labeled is not None and labeled._label_widget.visible else None
+        point_at(label.native if label is not None and label.value.strip() else param_widget.native)
+        # Qt's tooltip delay, so it shows before the narration moves on
+        wait_until(time.monotonic() + 0.8)
     if 'click' in step:
         button = interface.param_widgets[step['click']].widget.native
         if not button.isEnabled():
@@ -400,6 +407,8 @@ def main():
     window = viewer.window._qt_window
     # above the terminal that started it, which would otherwise be recorded
     window.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+    # Qt shows tooltips only in the active window, and the terminal may keep the focus
+    window.setAttribute(Qt.WidgetAttribute.WA_AlwaysShowToolTips, True)
     window.show()
     # the window's size, title bar and frame included: resize() sets only the inside
     width, height = storyboard['window']

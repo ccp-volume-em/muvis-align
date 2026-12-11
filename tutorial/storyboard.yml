@@ -1,6 +1,6 @@
 # The narrated napari tutorial, rebuilt with: python docs/tutorial/make_video.py
-# Each step: optional tab (a plugin tab), set ({widget: value}), point (a widget the mouse rests on while it is
-# explained), click (a widget), click_view (a world position (y, x) in the view), scroll_view (drag a world position to
+# Each step: optional tab (a plugin tab), set ({widget: value}), point (a setting whose label the mouse rests on while
+# it is explained, showing its tooltip), click (a widget), click_view (a world position (y, x) in the view), scroll_view (drag a world position to
 # the middle of the view, then mouse-wheel notches there, positive zooms in), layer_tool (napari's tool for the selected layer, e.g. transform), drag_layer (drag the selected layer from a world position by y, x), hide_shapes, then say.
 # Widgets are named <tab>.<setting> as in the project file; buttons are <tab>.<tab>_process or the button's setting.
 # {project} is the tutorial's project file, made from tests/muvis_align_project.yml on the repository's data/S000.
@@ -41,6 +41,10 @@ steps:
       The input output tab says what the sources are and where they sit. Input data lists them: files, folders,
       or a wildcard pattern such as a folder of zarr images.
 
+  - point: input_output.output_path
+    say: >-
+      Output data is the folder the results go to, relative to the project file.
+
   - point: input_output.source_position_x
     say: >-
       Source position says where each tile's position comes from: source reads it from the file's metadata,
@@ -53,10 +57,6 @@ steps:
   - point: input_output.registration_dimension
     say: >-
       Registration dimension says what the sources are spread over: here space, for tiles side by side.
-
-  - point: input_output.output_path
-    say: >-
-      Output data is the folder the results go to, relative to the project file.
 
   - click: input_output.input_output_process
     say: >-
@@ -84,17 +84,23 @@ steps:
     say: >-
       On the registration tab, choose the operation first: here register, to align the tiles before fusing them.
 
-  - point: registration.method
+  - point: registration.pairing
     say: >-
-      Method is how each pair of overlapping tiles is registered: here phase correlation, which is fast and robust.
+      Pairing is which tiles are registered against each other: here orthogonal, which leaves out diagonal and very
+      small overlaps.
 
   - point: registration.transform_type
     say: >-
       Transform type is what a tile may do to fit: here rigid, a shift and a rotation.
 
-  - point: registration.groupwise_resolution_method
+  - point: registration.method
     say: >-
-      Global method resolves all the pair registrations into one position per tile: here robust linear.
+      Method is how each pair of overlapping tiles is registered: here phase correlation, which is fast and robust.
+
+  - point: registration.overlap_margin
+    say: >-
+      Overlap margin widens each tile by a fraction of its size when finding and registering overlaps,
+      for when the stage positions underestimate the overlap. Here none: the positions are close enough.
 
   # the overlap of tiles 000_000 and 001_000, in world units (y, x): tiles of 25.6 at 0 and 24
   - click_view: [24.8, 12.8]
@@ -136,14 +142,18 @@ steps:
     say: >-
       Pressing it again finishes, and asks whether to store the change. Here, no keeps the registration as it was.
 
-  - click: registration.registration_process
+  - point: registration.groupwise_resolution_method
     say: >-
-      Process resolves the pair registrations into one position per tile.
-      Each overlap is coloured by its registration quality, from red for poor to green for good.
+      Global method resolves all the pair registrations into one position per tile: here robust linear.
 
   - point: registration.metrics_table
     say: >-
-      The metrics table gives each pair's quality in numbers, with a summary over all pairs.
+      The metrics table gives each pair's quality in numbers, from the pair registration, with a summary over all pairs.
+
+  - click: registration.registration_process
+    say: >-
+      Process runs the global method and shows the registered layout.
+      Each overlap is coloured by its registration quality, from red for poor to green for good.
 
   - tab: fusion
     point: fusion.method
