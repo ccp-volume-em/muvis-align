@@ -712,7 +712,8 @@ values (<code>parameters.yaml</code>, nested by section as the template is), the
 images are one <code>Dataset</code>, named "Source images", whose files are listed in <code>source-images.csv</code> in the crate. The crate
 in an OME-Zarr records where the image came from: the source images it is based on, their acquisition
 (instrument and times, from the first and last source's metadata), the fusion by muvis-align, and the
-registration metrics.</p>
+registration metrics. A <code>fame.json</code> or <code>seek.json</code> (the ISA record of the data, e.g. in FAME) in the folder of the
+source images is packaged in both crates as it is; with tiles in subfolders, it goes in each of them.</p>
 <p>Source: <a href="https://github.com/ccp-volume-em/muvis-align/blob/main/src/muvis_align/MVSRegistration.py"><code>MVSRegistration.write_ro_crates</code></a></p>
 <div class="highlight"><pre><span></span><code><span class="n">sources</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'Source images'</span><span class="p">,</span> <span class="s1">'paths'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">filenames</span><span class="p">,</span> <span class="s1">'list_file'</span><span class="p">:</span> <span class="s1">'source-images.csv'</span><span class="p">,</span>
            <span class="s1">'description'</span><span class="p">:</span> <span class="sa">f</span><span class="s1">'The </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">filenames</span><span class="p">)</span><span class="si">}</span><span class="s1"> source images registered by muvis-align'</span><span class="p">}</span>
