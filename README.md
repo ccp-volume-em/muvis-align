@@ -92,6 +92,10 @@ Other agents that read `SKILL.md` skills can use the [skills/muvis-align](skills
 Contributions are very welcome. Tests can be run with [tox], please ensure
 the coverage at least stays the same before you submit a pull request.
 
+For coding agents working on muvis-align itself, [AGENTS.md](AGENTS.md) holds the conventions to follow, and
+`.claude/skills/` the longer how-tos (e.g. `napari-ui-capture`: drive the plugin from a script and screenshot it);
+Claude Code picks both up when it works in a checkout.
+
 ## Use of AI
 
 Though completely human-designed and created, generative AI coding assistants were used in developing this software, including tests and documentation.

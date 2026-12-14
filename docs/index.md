@@ -166,6 +166,23 @@ The plugin can also run in a container, shown in the browser through Xpra: see
    with the [command-line pipeline](pipeline.md).
 4. To work from Python, start with `pipeline.ipynb` in the [notebooks](notebooks.md).
 
+## For AI coding agents
+
+A skill teaches coding agents to use muvis-align: choosing settings, writing project files and calling it
+from Python. In Claude Code:
+
+```
+/plugin marketplace add ccp-volume-em/muvis-align
+/plugin install muvis-align@muvis-align
+```
+
+Other agents that read `SKILL.md` skills can use the
+[skills/muvis-align](https://github.com/ccp-volume-em/muvis-align/tree/main/skills/muvis-align) folder as it is.
+
+For working on muvis-align itself, the repository's `AGENTS.md` holds the conventions to follow, and
+`.claude/skills/` the longer how-tos (e.g. `napari-ui-capture`: drive the plugin from a script and screenshot it);
+Claude Code picks both up when it works in a checkout.
+
 ## Reference
 
 - [napari plugin](napari_guide.md) - the interactive interface
