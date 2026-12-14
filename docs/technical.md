@@ -223,7 +223,8 @@ values (`parameters.yaml`, nested by section as the template is), the source ima
 images are one `Dataset`, named "Source images", whose files are listed in `source-images.csv` in the crate. The crate
 in an OME-Zarr records where the image came from: the source images it is based on, their acquisition
 (instrument and times, from the first and last source's metadata), the fusion by muvis-align, and the
-registration metrics.
+registration metrics. A `fame.json` or `seek.json` (the ISA record of the data, e.g. in FAME) in the folder of the
+source images is packaged in both crates as it is; with tiles in subfolders, it goes in each of them.
 
 Source: [`MVSRegistration.write_ro_crates`](https://github.com/ccp-volume-em/muvis-align/blob/main/src/muvis_align/MVSRegistration.py)
 
