@@ -461,6 +461,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#for-ai-coding-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For AI coding agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reference" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -839,6 +850,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#for-ai-coding-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        For AI coding agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reference" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1019,6 +1041,17 @@ as it is with <code>python run.py project.yml</code>.</p>
    with the <a href="pipeline/">command-line pipeline</a>.</li>
 <li>To work from Python, start with <code>pipeline.ipynb</code> in the <a href="notebooks/">notebooks</a>.</li>
 </ol>
+<h2 id="for-ai-coding-agents">For AI coding agents</h2>
+<p>A skill teaches coding agents to use muvis-align: choosing settings, writing project files and calling it
+from Python. In Claude Code:</p>
+<div class="highlight"><pre><span></span><code>/plugin marketplace add ccp-volume-em/muvis-align
+/plugin install muvis-align@muvis-align
+</code></pre></div>
+<p>Other agents that read <code>SKILL.md</code> skills can use the
+<a href="https://github.com/ccp-volume-em/muvis-align/tree/main/skills/muvis-align">skills/muvis-align</a> folder as it is.</p>
+<p>For working on muvis-align itself, the repository's <code>AGENTS.md</code> holds the conventions to follow, and
+<code>.claude/skills/</code> the longer how-tos (e.g. <code>napari-ui-capture</code>: drive the plugin from a script and screenshot it);
+Claude Code picks both up when it works in a checkout.</p>
 <h2 id="reference">Reference</h2>
 <ul>
 <li><a href="napari_guide/">napari plugin</a> - the interactive interface</li>
