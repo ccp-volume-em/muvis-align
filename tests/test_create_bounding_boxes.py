@@ -2,7 +2,7 @@ import itertools
 
 import numpy as np
 import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 from multiview_stitcher import param_utils, spatial_image_utils as si_utils
 
 from muvis_align.image.util import (
@@ -15,7 +15,6 @@ from muvis_align.image.util import (
     create_image_shapes,
     find_candidate_overlap_pairs,
     overlap_margin_tolerance,
-    set_oriented_bounding_box_edges,
 )
 
 
@@ -198,16 +197,11 @@ DATASET_CASES = [
 
 
 @pytest.mark.parametrize("points", DATASET_CASES)
-def test_minimal_bb_vertices_3d_has_eight_corners_drawn_along_box_edges_only(points):
+def test_minimal_bb_vertices_3d_has_eight_corners(points):
     shape = _minimal_bb_vertices(points)
-    rendered_edges = np.diff(_minimal_bb_vertices(points, return_edge_path=True), axis=0)
-    basis_edges = shape[[1, 3, 4]] - shape[0]
 
     assert shape.shape == (8, 3)
     assert np.unique(np.round(shape, decimals=8), axis=0).shape[0] == 8
-    # the napari path only walks the box's own edges
-    assert all(any(np.allclose(edge, basis_edge) or np.allclose(edge, -basis_edge) for basis_edge in basis_edges)
-               for edge in rendered_edges)
 
 
 @pytest.mark.parametrize("force_2d", [False, True])
@@ -237,24 +231,6 @@ def test_minimal_bb_vertices_3d_preserves_rotated_orientation():
     coefficients = np.linalg.solve(box_edges.T, (points - shape[0]).T).T
     assert np.all(coefficients >= -1e-7)
     assert np.all(coefficients <= 1 + 1e-7)
-
-
-def test_oriented_edge_path_is_applied_to_napari_layer():
-    shape = _minimal_bb_vertices(DATASETS["0"])
-    shape_with_slice_coordinate = np.column_stack((np.zeros(8), shape))
-    bounding_box = MagicMock()
-    bounding_box.ndisplay = 3
-    layer = MagicMock()
-    layer._data_view.bounding_boxes = [bounding_box]
-
-    set_oriented_bounding_box_edges(layer, [shape_with_slice_coordinate])
-
-    np.testing.assert_allclose(
-        bounding_box._set_meshes.call_args.args[0],
-        _minimal_bb_vertices(shape[:, -3:], return_edge_path=True),
-    )
-    bounding_box._set_meshes.assert_called_once()
-    layer._data_view._update_mesh_vertices.assert_called_once_with(0, edge=True)
 
 
 def _all_pairs_overlaps(mins, maxs):

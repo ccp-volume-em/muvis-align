@@ -227,9 +227,12 @@ reweighting `linear_two_pass` fits better at close to `linear_two_pass`'s cost. 
   each block only the sources it meets.
 - **muvis-align:** `fusion_blocks.fuse_into_zarr_array` fuses each block from only the sources that reach it, by
   multiview-stitcher's own rule, through `prepare_block_fusion(create_output=False)` once per group of sources
-  (identical output); `fusion_blocks._numpy_fusion_plan` swaps in numpy versions of the per-source checks. Slides
-  export ~31 -> ~9 min (~15-20% of that from direct TIFF reads, see tifffile below); meatballs fusion 102 -> 80s.
-- **Post:** new issue. Title: *Writing to zarr rebuilds the fusion plan over all sources for every output block*.
+  (identical output). Slides export ~31 -> ~9 min (~15-20% of that from direct TIFF reads, see tifffile below);
+  meatballs fusion 102 -> 80s.
+- **Largely done upstream in #205 (0.1.65):** one shared numpy plan, each chunk picking its views by a vectorised box
+  test (muvis-align's numpy patch removed). muvis-align still runs only the blocks a source reaches, zeroes a single
+  plane's z padding, ranks finer views and budgets block memory; not measured: one `prepare_block_fusion` over all
+  sources instead of one per source group.
 
 #### 8b. `simple_average_fusion` in one pass
 
@@ -240,8 +243,8 @@ reweighting `linear_two_pass` fits better at close to `linear_two_pass`'s cost. 
   (every level of a meatballs fusion compared), 3.2x faster on a 3-view 4096x4096 block, the whole meatballs fusion
   ~19% faster (116.6 -> ~94s). The same for a `np.nanmean` combine: bit-identical, 2.2x faster.
 - **Suggestion:** the one-pass form in `simple_average_fusion`.
-- **muvis-align:** `fusion_methods.FusionMethodAverage`; `FusionMethodAdditive` is that average clipped.
-- **Post:** new issue or straight to a PR. Title: *simple_average_fusion: one pass, bit-identical, ~3x faster*.
+- **Done upstream differently in #211 (0.1.66):** fusion view by view with a running mean; muvis-align uses
+  `simple_average_fusion` again (data_subset: identical pixels, same time).
 
 ### 9. Registration binning budget for 2D images
 

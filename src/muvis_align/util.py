@@ -284,19 +284,6 @@ def print_significants(value: float, significant_digits: int) -> str:
     return text.rstrip('0').rstrip('.') if '.' in text else text
 
 
-def print_dict_xyz(dct: dict, dims='xyz', decimals=3, as_tuple=False) -> str:
-    s = ''
-    for dim in dims:
-        if dim in dct:
-            if s:
-                s += ' '
-            if as_tuple:
-                s += f'{dct[dim]:.{decimals}f}'
-            else:
-                s += f'{dim}:{dct[dim]:.{decimals}f}'
-    return s
-
-
 def print_hbytes(nbytes: int) -> str:
     exps = ['', 'K', 'M', 'G', 'T', 'P', 'E']
     div = 1024
@@ -482,36 +469,6 @@ def get_unique_file_labels(filenames: list) -> list:
         file_labels = [get_filetitle(filename) for filename in filenames]
 
     return file_labels
-
-
-def split_num_text(text: str) -> list:
-    num_texts = []
-    block = ''
-    is_num0 = None
-    if text is None:
-        return []
-
-    for c in text:
-        is_num = (c.isnumeric() or c == '.')
-        if is_num0 is not None and is_num != is_num0:
-            num_texts.append(block)
-            block = ''
-        block += c
-        is_num0 = is_num
-    if block != '':
-        num_texts.append(block)
-
-    num_texts2 = []
-    for block in num_texts:
-        block = block.strip()
-        try:
-            block = float(block)
-        except:
-            pass
-        if block not in [' ', ',', '|']:
-            num_texts2.append(block)
-    return num_texts2
-
 
 
 def check_contains_value(value, contains_value):
@@ -871,17 +828,6 @@ def create_transform(center, angle, translation=None, matrix_size=3):
     return transform
 
 
-def apply_transform(points, transform):
-    new_points = []
-    for point in points:
-        point_len = len(point)
-        while len(point) < len(transform):
-            point = list(point) + [1]
-        new_point = np.dot(point, np.transpose(np.array(transform)))
-        new_points.append(new_point[:point_len])
-    return new_points
-
-
 def apply_transform_dict(points, transform, transform_dims='xyz'):
     new_points = []
     for point in points:
@@ -923,14 +869,6 @@ def validate_transform(transform, max_scale = 1.25, max_rotation=None):
 def get_scale_from_transform(transform):
     scale = np.mean(np.linalg.norm(transform, axis=0)[:-1])
     return float(scale)
-
-
-def get_translation_from_transform(transform):
-    ndim = len(transform) - 1
-    #translation = transform[:ndim, ndim]
-    translation = apply_transform([[0] * ndim], transform)[0]
-    return translation
-
 
 
 def get_rotation_from_transform(transform, dims='xyz'):
@@ -1026,7 +964,7 @@ def get_nn_distance(points0):
     points = list(set(map(tuple, points0)))     # get unique points
     if len(points) >= 2:
         tree = KDTree(points, leaf_size=2)
-        dist, ind = tree.query(points, k=2)
+        dist, _ = tree.query(points, k=2)
         nn_distance = np.median(dist[:, 1])
     else:
         nn_distance = 1
@@ -1035,16 +973,6 @@ def get_nn_distance(points0):
 
 def get_mean_nn_distance(points1, points2):
     return np.mean([get_nn_distance(points1), get_nn_distance(points2)])
-
-
-def filter_edge_points(points, bounds, filter_factor=0.1, threshold=0.5):
-    center = np.array(bounds) / 2
-    dist_center = np.abs(points / center - 1)
-    position_weights = np.clip((1 - np.max(dist_center, axis=-1)) / filter_factor, 0, 1)
-    order_weights = 1 - np.array(range(len(points))) / len(points) / 2
-    weights = position_weights * order_weights
-    return weights > threshold
-
 
 
 def get_pairs(positions, sizes):

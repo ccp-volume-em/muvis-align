@@ -29,7 +29,7 @@ from muvis_align.MVSRegistration import (MVSRegistration, RegState, get_overlap_
                                          registration_method_kind)
 from muvis_align.image.util import get_sim_position_final, \
     create_image_shapes, create_overlap_shapes, build_source_stack_props, \
-    draw_keypoints_matches_napari, preview_point_pairs, get_transforms, copy_transforms_to_msims, NoOverlapError, \
+    draw_keypoints_matches_napari, preview_point_pairs, copy_transforms_to_msims, NoOverlapError, \
     promoted_geometry, metric_to_rgb, get_msim_level_data, get_contrast_limits, get_dtype_contrast_limits, \
     get_msim_image0, wrap_sims_as_msims, extract_sims_from_fused, extract_sims_from_msims, \
     snapshot_msims_transform, restore_msims_transform, \

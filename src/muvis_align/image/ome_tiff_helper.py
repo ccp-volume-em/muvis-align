@@ -33,12 +33,6 @@ def load_tiff(filename):
     return tifffile.imread(filename)
 
 
-
-def extract_ome_translation_from_xml(ome_xml, **kwargs):
-    """The first Image's first Plane position, in um - see extract_ome_image_metadata()."""
-    return extract_ome_image_metadata(ome_xml, **kwargs)['position']
-
-
 def extract_ome_image_metadata(ome_xml, chunk_size=64 * 1024):
     """The first Image's position (um), physical pixel size and units, channel names and colours and acquisition
     date, plus the document's Creator.
@@ -303,13 +297,6 @@ def read_tiff_level_arrays(filename):
             return None
         datas.append(data)
     return datas
-
-
-def save_tiff(filename, data, dimension_order=None, pixel_size=None, tile_size=(default_chunk_size, default_chunk_size),
-              compression='LZW'):
-    _, resolution, resolution_unit = create_tiff_metadata(pixel_size, dimension_order)
-    tifffile.imwrite(filename, data, tile=tile_size, compression=compression,
-                     resolution=resolution, resolutionunit=resolution_unit)
 
 
 def halve_yx(data):

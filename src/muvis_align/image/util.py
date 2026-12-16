@@ -75,14 +75,6 @@ def _adapt_transform_to_image_dims(sim, transform, transform_key):
     return adapted
 
 
-def color_image(image):
-    nchannels = image.shape[2] if len(image.shape) > 2 else 1
-    if nchannels == 1:
-        return cv.cvtColor(np.array(image), cv.COLOR_GRAY2RGB)
-    else:
-        return image
-
-
 def int2float_image(image):
     source_dtype = image.dtype
     if not source_dtype.kind == 'f':
@@ -116,31 +108,6 @@ def ensure_unsigned_type(dtype: np.dtype) -> np.dtype:
     if dtype.kind == 'i' or dtype.byteorder == '>' or dtype.byteorder == '<':
         new_dtype = np.dtype(f'u{dtype.itemsize}')
     return new_dtype
-
-
-def ensure_unsigned_image(image: np.ndarray) -> np.ndarray:
-    source_dtype = image.dtype
-    dtype = ensure_unsigned_type(source_dtype)
-    if dtype != source_dtype:
-        # conversion without overhead
-        offset = 2 ** (8 * dtype.itemsize - 1)
-        new_image = image.astype(dtype) + offset
-    else:
-        new_image = image
-    return new_image
-
-
-def convert_image_sign_type(image: np.ndarray, target_dtype: np.dtype) -> np.ndarray:
-    source_dtype = image.dtype
-    if source_dtype.kind == target_dtype.kind:
-        new_image = image
-    elif source_dtype.kind == 'i':
-        new_image = ensure_unsigned_image(image)
-    else:
-        # conversion without overhead
-        offset = 2 ** (8 * target_dtype.itemsize - 1)
-        new_image = (image - offset).astype(target_dtype)
-    return new_image
 
 
 def redimension_data(data, old_order, new_order, **indices):
@@ -758,23 +725,6 @@ def combine_msims_as_channels(msims, channel_labels):
     return msi_utils.get_msim_from_sims(level_sims)
 
 
-def get_numpy_slicing(dimension_order, **slicing):
-    slices = []
-    for axis in dimension_order:
-        index = slicing.get(axis)
-        index0 = slicing.get(axis + '0')
-        index1 = slicing.get(axis + '1')
-        if index0 is not None and index1 is not None:
-            slice1 = slice(int(index0), int(index1))
-        elif index is not None:
-            slice1 = int(index)
-        else:
-            slice1 = slice(None)
-        slices.append(slice1)
-    return tuple(slices)
-
-
-
 def get_level_from_scale(source, target_scale=1):
     # Only downscaling. A factor, possibly as text ('2'), or a pixel size with its unit ('10um')
     target_scale = parse_scale(target_scale)
@@ -829,24 +779,6 @@ def image_reshape(image: np.ndarray, target_size: tuple) -> np.ndarray:
     if tw < sw or th < sh:
         image = image[0:th, 0:tw]
     return image
-
-
-def resize_image(image, new_size):
-    if not isinstance(new_size, (tuple, list, np.ndarray)):
-        # use single value for width; apply aspect ratio
-        size = np.flip(image.shape[:2])
-        new_size = new_size, new_size * size[1] // size[0]
-    return cv.resize(image, new_size)
-
-
-
-def draw_keypoints(image, points, color=(255, 0, 0)):
-    out_image = color_image(float2int_image(image))
-    for point in points:
-        point = np.round(point).astype(int)
-        cv.drawMarker(out_image, tuple(point), color=color, markerType=cv.MARKER_CROSS, markerSize=5, thickness=1)
-    return out_image
-
 
 
 def draw_keypoints_matches(image1, points1, image2, points2, matches=[], inliers=[],
@@ -1304,15 +1236,6 @@ def detect_volume_points(data):
     return blobs
 
 
-def get_transforms(items):
-    # sims or msims - a msim's transform keys are read directly off its data_vars, no sim built to enumerate them
-    groups = [get_msim_transform_keys(item) if isinstance(item, DataTree)
-             else si_utils.get_tranform_keys_from_sim(item)
-             for item in items]
-    return list({a for group in groups for a in group})
-
-
-
 def get_sim_position_final(data, position=None, transform_keys=None, get_center=False):
     # a sim or a msim (its scale0 sim is used) - only position/transform metadata is ever read here
     sim = msi_utils.get_sim_from_msim(data, scale='scale0') if isinstance(data, DataTree) else data
@@ -1586,13 +1509,12 @@ def _bb_vertices(points):
     return _minimal_bb_vertices(points)
 
 
-def _minimal_bb_vertices(points, return_edge_path=False, convex=False):
+def _minimal_bb_vertices(points, convex=False):
     """Return the corners of an oriented bounding box around *points*.
 
     Corners are ordered around one face before the corresponding corners on
-    the opposite face.  If ``return_edge_path`` is true, return the continuous
-    path used to render all edges of a 3D box without diagonals. ``convex``: 2D
-    points that already are a convex polygon in order, so need no hull.
+    the opposite face. ``convex``: 2D points that already are a convex polygon
+    in order, so need no hull.
     """
     points = np.asarray(points, dtype=float)
     if points.ndim != 2 or points.shape[1] not in (2, 3):
@@ -1667,42 +1589,7 @@ def _minimal_bb_vertices(points, return_edge_path=False, convex=False):
             )
         )
     local_corners = mins + corner_bits * (maxs - mins)
-    corners = local_corners @ axes
-
-    if not return_edge_path:
-        return corners
-    if points.shape[1] != 3:
-        raise ValueError("an edge path is only defined for 3D boxes")
-    edge_path = [0, 1, 2, 3, 0, 4, 7, 3, 2, 6, 7, 4, 5, 6, 2, 1, 5]
-    return corners[edge_path]
-
-
-def set_oriented_bounding_box_edges(layer, shapes):
-    """Correct napari-bbox's edge mesh for oriented 3D boxes.
-
-    napari-bbox lexicographically sorts 3D vertices before applying a path
-    intended for axis-aligned boxes.  Sorting destroys the topology of a
-    rotated box and makes some of those edges diagonals.  Rebuild each private
-    edge mesh from our known face-ordered vertices until napari-bbox preserves
-    input ordering itself.
-    """
-    data_view = layer._data_view
-    for index, shape in enumerate(shapes):
-        bounding_box = data_view.bounding_boxes[index]
-        if bounding_box.ndisplay != 3:
-            raise RuntimeError(
-                "The BoundingBoxLayer must be added to a 3D viewer before "
-                "correcting its oriented edge mesh."
-            )
-        bounding_box._set_meshes(
-            _minimal_bb_vertices(
-                np.asarray(shape)[:, -3:],
-                return_edge_path=True,
-            ),
-            closed=False,
-            face=False,
-        )
-        data_view._update_mesh_vertices(index, edge=True)
+    return local_corners @ axes
 
 
 def sims_from_sims_or_msims(items):
@@ -2283,41 +2170,6 @@ def _relabel_msim_channels(msim, labels):
     nodes = {scale_key: msim[scale_key].ds.assign_coords(c=list(labels))
              for scale_key in msi_utils.get_sorted_scale_keys(msim)}
     return DataTree.from_dict(nodes)
-
-
-def msim_is_2d(msim):
-    """Whether `msim` is already 2D - no z dim and a 3x3 affine on every transform - so make_msims_2d() need not
-    rebuild its whole DataTree."""
-    sim = msi_utils.get_sim_from_msim(msim, scale='scale0')
-    if 'z' in sim.dims:
-        return False
-    return all(3 in si_utils.get_affine_from_sim(sim, transform_key=transform_key).shape
-               for transform_key in si_utils.get_tranform_keys_from_sim(sim))
-
-
-def make_msims_2d(msims):
-    new_msims = []
-    for msim in msims:
-        if msim_is_2d(msim):
-            new_msims.append(msim)
-            continue
-        def level_func(sim, scale_key):
-            if 'z' in sim.dims:
-                sim = sim.squeeze('z')
-            for transform_key in si_utils.get_tranform_keys_from_sim(sim):
-                transform = si_utils.get_affine_from_sim(sim, transform_key=transform_key)
-                if 3 not in transform.shape:
-                    has_t = 't' in transform.dims
-                    if has_t:
-                        transform = transform.sel(t=0)
-                    transform = transform[:3, :3]
-                    if has_t:
-                        transform.loc[{dim: transform.coords[dim] for dim in transform.sel(t=0).dims}] = transform.sel(t=0)
-                    si_utils.set_sim_affine(sim, transform, transform_key=transform_key)
-            return sim
-
-        new_msims.append(map_msim_levels(msim, level_func))
-    return new_msims
 
 
 def extract_sims_from_msims(msims, sources, transform_key, target_scale):

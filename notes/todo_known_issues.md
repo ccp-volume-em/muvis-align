@@ -109,6 +109,12 @@ MINOR
   - [ ] Not Compose: the slides project's registered layout is tilted a few degrees (0 rotation per tile, shifts
         growing along rows/columns, up to 22um). The 24um step (fn*24, 25.6um tiles) has nothing in the FastEM
         tiffs to check it against.
+- [ ] **calc_match_metrics compares the wrong points when points1 has more** - it transforms points1, then swaps
+      the lists when npoints1 > npoints2, so the transformed points1 are matched against points1 itself.
+- [ ] **One prepare_block_fusion over all sources** (multiview-stitcher #205's shared plan) instead of one per source
+      group in fuse_into_zarr_array: time it on slides/meatballs; ranks still need the group path.
+- [ ] **Per-component reference views** (multiview-stitcher #202): pass find_reference_view of each component, so a
+      graph in several parts no longer leaves the reference to MVS's tie-break.
 - [ ] **antspyx holds numpy and scipy back** - antspyx 0.6.3 (in `[all]`) requires `numpy<2.4` and `scipy<1.16`,
       so `pip install "muvis-align[all]"` downgrades both (2.5.2 -> 2.3.5, 1.18.1 -> 1.15.3 locally). Kept in `[all]`;
       muvis-align-env stays without antspyx/itk-elastix to keep the latest. Revisit once antspyx relaxes these.

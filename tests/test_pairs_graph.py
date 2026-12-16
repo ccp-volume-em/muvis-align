@@ -4,7 +4,7 @@ import numpy as np
 from multiview_stitcher import msi_utils
 from multiview_stitcher import spatial_image_utils as si_utils
 
-from muvis_align.image.util import build_pairs_graph, make_msims_2d, msims_stack_props, msim_is_2d, wrap_sims_as_msims
+from muvis_align.image.util import build_pairs_graph, msims_stack_props, wrap_sims_as_msims
 from tests.data_builders import make_msim
 
 TRANSFORM_KEY = 'affine_metadata'
@@ -68,18 +68,6 @@ def test_pairs_graph_has_a_node_per_source_even_with_no_pairs():
     assert isinstance(graph, nx.Graph)
     assert set(graph.nodes) == {0, 1}
     assert not graph.edges
-
-
-def test_make_msims_2d_converts_only_what_is_not_already_2d():
-    """Rebuilding a msim's DataTree is slow for a few thousand sources, so what is already 2D is passed through."""
-    flat = [make_source((0, 0)), make_source((0, 6))]
-    deep = make_source((0, 0, 0), spatial_dims=('z', 'y', 'x'))
-    assert all(msim_is_2d(msim) for msim in flat) and not msim_is_2d(deep)
-
-    converted = make_msims_2d(flat + [deep])
-
-    assert [id(msim) for msim in converted[:2]] == [id(msim) for msim in flat]
-    assert converted[2] is not deep and msim_is_2d(converted[2])
 
 
 def test_view_adjacency_graph_of_translated_sources_matches_multiview_stitchers():
