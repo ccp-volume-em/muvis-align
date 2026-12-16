@@ -81,6 +81,10 @@ quarter of the job's memory), so the peak scales with the job: 33.3GB on a 64GB 
 
 ## In progress
 
+- **Removals after multiview-stitcher 0.1.66**: FusionMethodExclusive -> MVS `first_view_fusion`, the method renamed
+  'First view' (value `first_view`, `exclusive` still accepted) in project_template/docs; delete `_numpy_fusion_plan`,
+  its helpers and test. Then targeted tests, full suite, commit (two commits).
+
 - **MVS upstream 1a (robust linear_two_pass)**, in the fork `../multiview-stitcher`, branch `robust-linear-two-pass`:
   `robust_rounds`/`robust_scale`/`robust_tolerance` options on `linear_two_pass`, reweighting inside the solver on
   numpy components (xarray built once). Committed (3605dc0) and pushed to the fork; matches `robust_linear` (rounds =
@@ -109,13 +113,6 @@ MINOR
   - [ ] Not Compose: the slides project's registered layout is tilted a few degrees (0 rotation per tile, shifts
         growing along rows/columns, up to 22um). The 24um step (fn*24, 25.6um tiles) has nothing in the FastEM
         tiffs to check it against.
-- [ ] **Drop `_numpy_fusion_plan`: multiview-stitcher #205 is now required (0.1.65+)** - #205 plans
-      fusion on numpy itself, with new signatures for the three planner functions we swap in, and removes
-      `_is_grid_aligned`. The patch now applies only while `_is_grid_aligned` exists; on main the full suite passes
-      without it. Once the minimum multiview-stitcher has #205: delete `_numpy_fusion_plan`, its three helpers and
-      `test_the_numpy_plan_checks_match_multiview_stitchers` in fusion_blocks, and check level fusion time on
-      data_subset against the patched 0.1.64 path. #206 (same release) fixes a sub-pixel offset of rotated
-      zarr-backed tiles.
 - [ ] **Replace FusionMethodExclusive with multiview-stitcher's `first_view_fusion`** - now required (0.1.66), it
       fuses view by view (its reducer); identical pixels to ours in both source orders through the zarr export
       (data/S000). Drop the class and its unit test, keep the order test on `first_view_fusion`.
