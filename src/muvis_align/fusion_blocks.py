@@ -18,7 +18,7 @@ from multiview_stitcher import msi_utils, ngff_utils
 from multiview_stitcher import spatial_image_utils as si_utils
 
 from muvis_align.constants import default_fusion_block_bytes, default_fusion_memory_pool, fusion_stack_arrays
-from muvis_align.image.util import coarsest_level_within, msim_level_spacings, sim_views
+from muvis_align.image.util import sim_views
 from muvis_align.util import get_process_memory, print_hbytes, print_memory_usage, print_significants, rolling_map
 
 
@@ -426,13 +426,7 @@ def native_level_stack_properties(level0_properties, level_spacings, scaled_dims
     levels = []
     for level_spacing in level_spacings:
         factors = {dim: level_spacing / level_spacings[0] if dim in scaled_dims else 1.0 for dim in spacing0}
-        levels.append({
-            'spacing': {dim: spacing0[dim] * factors[dim] for dim in spacing0},
-            'origin': {dim: level0_properties['origin'][dim] + (factors[dim] - 1) * spacing0[dim] / 2
-                       for dim in spacing0},
-            'shape': {dim: max(1, int(level0_properties['shape'][dim] // factors[dim])) for dim in spacing0},
-            'factors': factors,
-        })
+        levels.append(dict(fusion_core.get_downscaled_stack_properties(level0_properties, factors), factors=factors))
     return levels
 
 
@@ -499,9 +493,8 @@ def fuse_levels_to_ome_zarr(msims, levels, output_zarr_url, transform_key, level
     for index, (level_spacing, properties, selected) in enumerate(levels):
         output_properties = {key: properties[key] for key in ('spacing', 'origin', 'shape')}
         # the source level at the output's pixel size: spacings read off coordinates differ in the last digits
-        sims = [msi_utils.get_sim_from_msim(msims[source], scale='scale%d' % coarsest_level_within(
-            msim_level_spacings(msims[source]), output_properties['spacing'],
-            dims=list(output_properties['spacing']))) for source in selected]
+        sims = [msi_utils.get_sim_from_msim(msims[source], scale='scale%d' % msi_utils.get_res_level_from_spacing(
+            msims[source], output_properties['spacing'], rtol=1e-6)) for source in selected]
         level_chunksize, groups = level_blocks(sim_views(sims, transform_key), output_properties,
                                                output_chunksize, interpolation_order)
         progress.set_description(f'{index + 1}/{len(levels)} @ {print_significants(level_spacing, 3)} µm')

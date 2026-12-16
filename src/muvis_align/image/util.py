@@ -13,8 +13,7 @@ import networkx as nx
 from multiview_stitcher import msi_utils, param_utils, fusion, mv_graph
 from multiview_stitcher import spatial_image_utils as si_utils
 from multiview_stitcher.transformation import transform_pts
-from multiview_stitcher.registration import _get_overlap_bboxes, sims_to_intrinsic_coord_system, \
-    get_affine_from_intrinsic_affine
+from multiview_stitcher.registration import _get_overlap_bboxes, sims_to_intrinsic_coord_system
 from scipy.spatial import ConvexHull
 from skimage.filters import gaussian
 from skimage.feature import blob_log
@@ -305,12 +304,6 @@ def coarsest_level_within(pixel_sizes, spacing, dims='yx', tolerance=1e-6):
         if all(pixel_size.get(dim, 0) <= spacing[dim] * (1 + tolerance) for dim in dims if dim in spacing):
             best = level
     return best
-
-
-def msim_level_spacings(msim):
-    """Each level's pixel size, read off its coordinates without building a sim."""
-    return [si_utils.get_spacing_from_sim(msim[scale_key].ds['image'])
-            for scale_key in msi_utils.get_sorted_scale_keys(msim)]
 
 
 def complete_translation(translation):
@@ -670,10 +663,6 @@ def msim_native_levels(msim):
     images = [msim[scale_key].ds['image'] for scale_key in msi_utils.get_sorted_scale_keys(msim)]
     levels = [(image.data, si_utils.get_spacing_from_sim(image)) for image in images]
     return levels, ''.join(images[0].dims), si_utils.get_origin_from_sim(images[0])
-
-
-def get_msim_dims(msim):
-    return get_msim_image0(msim).dims
 
 
 def read_composed_msims(path, scene, transform_key):
@@ -2169,17 +2158,6 @@ def get_overlap_images(sim1, sim2, transform_key, overlap_margin=0):
     return fixed_data, moving_data, sims_pixel_space
 
 
-def affine_from_intrinsic_affine(affine, sims_pixel_space, transform_key):
-    affine_phys = get_affine_from_intrinsic_affine(
-        data_affine=affine,
-        sim_fixed=sims_pixel_space[0],
-        sim_moving=sims_pixel_space[1],
-        transform_key_fixed=transform_key,
-        transform_key_moving=transform_key,
-    )
-    return affine_phys
-
-
 def combine_transforms(transforms):
     combined_transform = None
     for transform in transforms:
@@ -2598,17 +2576,4 @@ def copy_transforms_to_msims(sources, target_msims, transform_key):
                     transform_slice = transform
                 new_transform.loc[{dim: transform_slice.coords[dim] for dim in common_dims}] = transform_slice
             transform = new_transform
-        set_msim_affine(target_msim, transform, transform_key=transform_key)
-
-
-def set_msim_affine(msim, xaffine, transform_key, base_transform_key=None):
-    """msi_utils.set_affine_transform, assigning one dataset per level rather than a DataTree item, whose alignment
-    is costly per source."""
-    if base_transform_key is not None:
-        xaffine = param_utils.rebase_affine(xaffine,
-                                            msi_utils.get_transform_from_msim(msim, transform_key=base_transform_key))
-    for scale_key in msi_utils.get_sorted_scale_keys(msim):
-        node = msim[scale_key]
-        node.dataset = node.to_dataset(inherit=False).assign({transform_key: xaffine})
-
-
+        msi_utils.set_affine_transform(target_msim, transform, transform_key=transform_key)
