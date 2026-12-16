@@ -231,7 +231,7 @@ Combine registered images into a single output, and write it.
 
 ```yaml
 fusion:
-  method: average          # average, first_view_fusion, additive, compose
+  method: simple_average_fusion   # simple_average_fusion, first_view_fusion, compose
   spacing: native          # native, mean, min, max
   format: ome.zarr          # ome.zarr or ome.tiff
   block_size: [4096, 4096]
@@ -240,12 +240,17 @@ fusion:
 
 **Fusion Methods:**
 
-- `average` (default) - Average overlapping pixels
+The methods are multiview-stitcher's fusion functions, by name; any other of them (e.g. `weighted_average_fusion`,
+`max_fusion`) can be given too.
+
+- `simple_average_fusion` (default) - Average overlapping pixels
 - `first_view_fusion` - Each pixel from the earliest acquired source covering it (acquisition time from the
-  sources' metadata, else source order), no blending. `exclusive`, its former name, still works
-- `additive` - Sum overlapping regions
+  sources' metadata, else source order), no blending
 - `compose` - No fusion: each source keeps its own pyramid, written as one OME-Zarr 0.6 scene with a
   `registered` and a `source_metadata` coordinate system (`registered` is the default view). Always OME-Zarr 0.6, whatever `ome_version` is set
+
+Older names still work: `average` and `additive` (which was the same average) are `simple_average_fusion`,
+`exclusive` is `first_view_fusion`.
 
 **Fusion Options:**
 

@@ -40,7 +40,7 @@ registration:
   reg_preview_image2: S000_000_001
   channel: '0'
 fusion:
-  method: average
+  method: simple_average_fusion
   spacing: mean
   block_size: '1024'
   ome_version: '0.5'

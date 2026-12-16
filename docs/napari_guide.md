@@ -81,7 +81,7 @@ registration:
   method: phase_correlation
   transform_type: rigid
 fusion:
-  method: average
+  method: simple_average_fusion
   spacing: mean
   ome_version: '0.5'
 ```

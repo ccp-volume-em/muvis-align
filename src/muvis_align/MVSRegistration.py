@@ -64,9 +64,15 @@ def normalisation_enabled(value):
     return bool(value)
 
 
-def is_first_view_fusion(method):
-    """multiview-stitcher's first_view_fusion, by its name or as 'exclusive' from older project files."""
-    return 'first_view' in (method or '') or 'exclus' in (method or '')
+def get_fusion_function(method):
+    """multiview-stitcher's fusion function `method` names (or OLD_FUSION_METHODS), simple_average_fusion by default;
+    None for compose (no fusion)."""
+    method = OLD_FUSION_METHODS.get(method, method or '')
+    if 'compos' in method:
+        return None
+    if method.endswith('_fusion') and callable(getattr(fusion, method, None)):
+        return getattr(fusion, method)
+    return fusion.simple_average_fusion
 
 
 def registration_method_kind(method):
@@ -1375,28 +1381,6 @@ class MVSRegistration:
         """(method, output spacing) from the fusion section, the spacing defaulting to native as in the plugin."""
         return self.fusion_params.get('method', ''), self.fusion_params.get('spacing') or 'native'
 
-    def create_fusion_method(self, fusion_method, sim0):
-        if fusion_method is None:
-            fusion_method = ''
-        if 'compos' in fusion_method:
-            fusion_method = None
-            fuse_func = None
-        elif is_first_view_fusion(fusion_method):
-            fusion_method = None
-            fuse_func = fusion.first_view_fusion
-        elif 'add' in fusion_method:
-            from muvis_align.fusion_methods.FusionMethodAdditive import FusionMethodAdditive
-            fusion_method = FusionMethodAdditive(sim0, self.debug)
-            fuse_func = fusion_method.fusion
-        else:
-            from muvis_align.fusion_methods.FusionMethodAverage import FusionMethodAverage
-            fusion_method = FusionMethodAverage(sim0, self.debug)
-            fuse_func = fusion_method.fusion
-
-        self.fusion_method = fusion_method
-
-        return fuse_func
-
     def register(self, register_msims=None, params=None):
         pair_results = self.register_pairs(register_msims=register_msims, params=params)
         self.save_pair_results(pair_results['pair_mappings'], metrics=pair_results['metrics'])
@@ -2110,14 +2094,15 @@ class MVSRegistration:
                                                    num_z_positions=num_z_positions)
         saving_zarr = False
         # first view fusion takes each pixel from the first source covering it: the earliest acquired
-        order = (self.acquisition_order() if is_first_view_fusion(fusion_method) and len(msims) == len(self.sources)
+        order = (self.acquisition_order()
+                 if get_fusion_function(fusion_method) is fusion.first_view_fusion and len(msims) == len(self.sources)
                  else list(range(len(msims))))
         if is_channel_overlay:
             # each channel's sources fused together, onto the same grid
             groups = self.channel_groups()
             labels = self.channel_labels(channels)
             labels = [labels[group] for group in sorted(set(groups))]
-            fuse_func = self.create_fusion_method(fusion_method, sim0)
+            fuse_func = get_fusion_function(fusion_method)
             channel_results = []
             for group in sorted(set(groups)):
                 group_msims = unify_msim_channels([msims[index] for index in order if groups[index] == group])
@@ -2136,7 +2121,7 @@ class MVSRegistration:
                 logging.info(f'Fusion method: {fusion_method}')
             else:
                 logging.info('Fusion method: [default method]')
-            fuse_func = self.create_fusion_method(fusion_method, sim0)
+            fuse_func = get_fusion_function(fusion_method)
             if fuse_func:
                 msims = [msims[index] for index in order]
                 saving_zarr = output_filename is not None

@@ -484,17 +484,15 @@ parameters:
   - name: method
     type: dropdown
     label: "Method"
-    description: "Method for fusion (average; first view: each pixel from the earliest acquired source covering it; additive; compose: no fusion, sources in an OME-Zarr 0.6 scene)"
+    description: "Method for fusion (average; first view: each pixel from the earliest acquired source covering it; compose: no fusion, sources in an OME-Zarr 0.6 scene)"
     options:
       - label: Average
-        value: "average"
+        value: "simple_average_fusion"
       - label: First view
         value: "first_view_fusion"
-      - label: Additive
-        value: "additive"
       - label: Compose
         value: "compose"
-    default: "average"
+    default: "simple_average_fusion"
     cli_tag: "--method"
     cli_order: 0
     optional: True

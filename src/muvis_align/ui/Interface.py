@@ -22,7 +22,7 @@ from qtpy.QtWidgets import QApplication, QMessageBox
 
 from muvis_align.constants import zarr_extension, tiff_extension, fusion_temp_suffix, default_transform_key, default_quality_key, \
     default_interactive_preview_scale, default_chunk_size, _available_memory_bytes, napari_dask_cache_share, \
-    spatial_unit, registration_method_params
+    spatial_unit, registration_method_params, OLD_FUSION_METHODS
 from muvis_align.file.project_yaml import (read_params, get_template_params, get_unknown_params, write_params,
                                              update_params)
 from muvis_align.MVSRegistration import (MVSRegistration, RegState, get_overlap_margin, metric_value_range,
@@ -194,9 +194,9 @@ class Interface:
             if 'tile_size' in fusion_params:
                 # the block size's name in projects saved before; written back as block_size
                 fusion_params.setdefault('block_size', fusion_params.pop('tile_size'))
-            if fusion_params.get('method') == 'exclusive':
-                # first_view_fusion's name in projects saved before
-                fusion_params['method'] = 'first_view_fusion'
+            if fusion_params.get('method') in OLD_FUSION_METHODS:
+                # a method's name in projects saved before, written back as the multiview-stitcher function used
+                fusion_params['method'] = OLD_FUSION_METHODS[fusion_params['method']]
             unknown_params = get_unknown_params(self.template, project_params)
             if unknown_params:
                 # still written back unchanged
@@ -1286,7 +1286,7 @@ class Interface:
                         for pair in pairs]
         return shapes, refs, labels, face_colors
 
-    def _create_napari_data(self, transform_key, fusion_method='additive', show_preprocessed=False,
+    def _create_napari_data(self, transform_key, fusion_method='simple_average_fusion', show_preprocessed=False,
                             progress_factory=None, weight=1, flatfield=False):
         # `weight` is this step's share of the caller's bar, split between sub-steps by rough cost
         # `flatfield`: as the export is fused; the plain view shows the sources as they are

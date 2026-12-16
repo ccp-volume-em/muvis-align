@@ -1193,6 +1193,22 @@ def test_acquisition_order_follows_the_metadata_times(times, expected):
     assert reg.acquisition_order() == expected
 
 
+@pytest.mark.parametrize('method, expected', [
+    ('simple_average_fusion', 'simple_average_fusion'), ('max_fusion', 'max_fusion'),
+    # names of projects saved before
+    ('average', 'simple_average_fusion'), ('additive', 'simple_average_fusion'), ('exclusive', 'first_view_fusion'),
+    # none, or not a multiview-stitcher fusion function
+    ('', 'simple_average_fusion'), (None, 'simple_average_fusion'), ('fuse', 'simple_average_fusion'),
+    ('compose', None),
+])
+def test_a_fusion_method_names_multiview_stitchers_function(method, expected):
+    from muvis_align.MVSRegistration import get_fusion_function
+
+    function = get_fusion_function(method)
+
+    assert (function.__name__ if function else None) == expected
+
+
 @pytest.mark.parametrize('method, expected', [('first_view_fusion', [1, 0]), ('exclusive', [1, 0]), ('average', [0, 1])])
 def test_only_first_view_fusion_takes_the_sources_in_acquisition_order(tmp_path, method, expected):
     """First view keeps the first source covering a pixel, so the earliest acquired goes first (also as 'exclusive',

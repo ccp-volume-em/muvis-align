@@ -182,6 +182,9 @@ default_quality_key = 'quality'
 metric_value_ranges = {'ncc': (-1, 1), 'ssim': (-1, 1), 'onmi': (0, 1)}
 
 NAPARI_PROJECT_TEMPLATE = 'ui/project_template.yaml'
+# fusion methods of projects saved before, by the multiview-stitcher function now used ('additive' was the average)
+OLD_FUSION_METHODS = {'average': 'simple_average_fusion', 'additive': 'simple_average_fusion',
+                      'exclusive': 'first_view_fusion'}
 MUVIS_ALIGN_URL = 'https://github.com/ccp-volume-em/muvis-align'
 
 # registration params read only by some methods (registration_method_kind()), greyed out in the plugin for the rest
