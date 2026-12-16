@@ -5,6 +5,7 @@ import os.path
 import numpy as np
 import pytest
 import yaml
+import zarr
 from multiview_stitcher import msi_utils
 from multiview_stitcher import spatial_image_utils as si_utils
 
@@ -14,7 +15,7 @@ from muvis_align.file.resources import get_project_template
 from muvis_align.Pipeline import Pipeline
 from muvis_align.image.util import get_msim_transform_keys, wrap_sims_as_msims
 from muvis_align.ui.bilayers_util import get_section_dict
-from muvis_align.util import operation_to_past_participle
+from muvis_align.util import operation_to_past_participle, resolve_to_project_dir
 from tests.data_builders import registration_from_resource
 
 test_filenames = [
@@ -32,6 +33,21 @@ def test(resource_file, tmp_path):
 
     pipeline = Pipeline(params)
     assert pipeline.run()
+
+
+def test_the_3d_sample_project_registers_and_fuses(tmp_path):
+    """The 3D sample (data/3d) end to end: the 2D runs above cover the 2D samples' data."""
+    project_file = 'tests/muvis_align_project3d.yml'
+    with open(project_file, 'r', encoding='utf8') as file:
+        params = yaml.safe_load(file)
+    params['input_output']['input_path'] = resolve_to_project_dir(params['input_output']['input_path'],
+                                                                  os.path.dirname(project_file))
+    params['input_output']['output_path'] = tmp_path.as_posix() + '/'
+
+    assert Pipeline(params).run()
+    level0 = zarr.open_group(glob.glob(tmp_path.as_posix() + '/*.ome.zarr')[0], mode='r')['0']
+    # t, c, z, y, x: a volume, not one plane
+    assert level0.ndim == 5 and level0.shape[2] > 1
 
 
 PROJECT_FILES = sorted(glob.glob('skills/muvis-align/examples/*.yml') + glob.glob('resources/*.yml'))
