@@ -36,7 +36,8 @@ def test_exclusive_takes_each_pixel_from_the_first_view_covering_it(views, expec
 
 
 @pytest.mark.parametrize('order', [(0, 1), (1, 0)])
-def test_exclusive_fuse_keeps_the_earlier_source_where_tiles_overlap(order):
+@pytest.mark.parametrize('method', ['exclusive', 'first_view_fusion'])
+def test_exclusive_fuse_keeps_the_earlier_source_where_tiles_overlap(order, method):
     from multiview_stitcher import fusion, msi_utils
 
     values, origins = (10, 20), (0.0, 6.0)
@@ -44,7 +45,8 @@ def test_exclusive_fuse_keeps_the_earlier_source_where_tiles_overlap(order):
                      transform_key='source')
             for index in order]
     msims = [msi_utils.get_msim_from_sim(sim, scale_factors=[]) for sim in sims]
-    fuse = FusionMethodExclusive(sims[0]).fusion
+    # multiview-stitcher's first_view_fusion fuses view by view (its reducer), not from a stack
+    fuse = FusionMethodExclusive(sims[0]).fusion if method == 'exclusive' else fusion.first_view_fusion
 
     fused = fusion.fuse(msims, transform_key='source', fusion_func=fuse, output_chunksize=4)
     fused = np.asarray(msi_utils.get_sim_from_msim(fused).data).squeeze()
