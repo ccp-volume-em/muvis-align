@@ -778,13 +778,15 @@ def test_project_path_handles_existing_and_new_projects(
 
 
 @pytest.mark.parametrize(("saved", "expected"), [
-    ({"tile_size": "2048"}, {"block_size": "2048"}),
-    ({"tile_size": "2048", "block_size": "1024"}, {"block_size": "1024"}),
-], ids=["old-key", "both-keys"])
-def test_project_path_reads_an_old_tile_size_as_the_block_size(bare_interface, tmp_path, caplog, saved, expected):
+    ({"tile_size": "2048"}, {"block_size": "2048", "method": ""}),
+    ({"tile_size": "2048", "block_size": "1024"}, {"block_size": "1024", "method": ""}),
+    ({"method": "exclusive"}, {"block_size": "", "method": "first_view_fusion"}),
+], ids=["old-key", "both-keys", "old-method"])
+def test_project_path_reads_old_fusion_settings_by_their_current_names(bare_interface, tmp_path, caplog, saved, expected):
     path = tmp_path / "project.yml"
     path.write_text(yaml.safe_dump({"fusion": saved}))
-    bare_interface.template = {"fusion": [{"name": "block_size", "label": "Block size", "default": ""}]}
+    bare_interface.template = {"fusion": [{"name": "block_size", "label": "Block size", "default": ""},
+                                          {"name": "method", "label": "Method", "default": ""}]}
     for method in ("reset", "update_widgets", "update_input_output_path", "resolve_output_settings"):
         setattr(bare_interface, method, MagicMock())
 

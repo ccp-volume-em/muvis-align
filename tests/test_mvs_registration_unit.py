@@ -1193,10 +1193,10 @@ def test_acquisition_order_follows_the_metadata_times(times, expected):
     assert reg.acquisition_order() == expected
 
 
-@pytest.mark.parametrize('method, expected', [('exclusive', [1, 0]), ('average', [0, 1])])
-def test_only_exclusive_fusion_takes_the_sources_in_acquisition_order(tmp_path, method, expected):
-    """Exclusive keeps the first source covering a pixel, so the earliest acquired goes first; average keeps the
-    source order, so its pixels stay as they were."""
+@pytest.mark.parametrize('method, expected', [('first_view_fusion', [1, 0]), ('exclusive', [1, 0]), ('average', [0, 1])])
+def test_only_first_view_fusion_takes_the_sources_in_acquisition_order(tmp_path, method, expected):
+    """First view keeps the first source covering a pixel, so the earliest acquired goes first (also as 'exclusive',
+    its former name); average keeps the source order, so its pixels stay as they were."""
     import muvis_align.MVSRegistration as mvs_registration_module
 
     reg = MVSRegistration()
