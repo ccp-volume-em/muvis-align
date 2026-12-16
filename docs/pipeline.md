@@ -231,7 +231,7 @@ Combine registered images into a single output, and write it.
 
 ```yaml
 fusion:
-  method: average          # average, exclusive, additive, compose
+  method: average          # average, first_view_fusion, additive, compose
   spacing: native          # native, mean, min, max
   format: ome.zarr          # ome.zarr or ome.tiff
   block_size: [4096, 4096]
@@ -241,7 +241,8 @@ fusion:
 **Fusion Methods:**
 
 - `average` (default) - Average overlapping pixels
-- `exclusive` - Show only single tile data where overlapping
+- `first_view_fusion` - Each pixel from the earliest acquired source covering it (acquisition time from the
+  sources' metadata, else source order), no blending. `exclusive`, its former name, still works
 - `additive` - Sum overlapping regions
 - `compose` - No fusion: each source keeps its own pyramid, written as one OME-Zarr 0.6 scene with a
   `registered` and a `source_metadata` coordinate system (`registered` is the default view). Always OME-Zarr 0.6, whatever `ome_version` is set

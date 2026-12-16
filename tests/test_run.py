@@ -218,7 +218,7 @@ def test_init_progress_resumes_a_registration_of_the_same_files_only(tmp_path, r
     ({}, ('', 'native')),
     ({'method': 'average', 'spacing': 'mean'}, ('average', 'mean')),
     # the plugin's empty choice
-    ({'method': 'exclusive', 'spacing': ''}, ('exclusive', 'native')),
+    ({'method': 'first_view_fusion', 'spacing': ''}, ('first_view_fusion', 'native')),
 ], ids=['default', 'spacing', 'empty-spacing'])
 def test_fusion_settings_take_the_plugins_spacing_and_default_to_native(fusion_params, expected):
     reg = MVSRegistration()

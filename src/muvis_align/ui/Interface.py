@@ -194,6 +194,9 @@ class Interface:
             if 'tile_size' in fusion_params:
                 # the block size's name in projects saved before; written back as block_size
                 fusion_params.setdefault('block_size', fusion_params.pop('tile_size'))
+            if fusion_params.get('method') == 'exclusive':
+                # first_view_fusion's name in projects saved before
+                fusion_params['method'] = 'first_view_fusion'
             unknown_params = get_unknown_params(self.template, project_params)
             if unknown_params:
                 # still written back unchanged

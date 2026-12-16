@@ -64,6 +64,11 @@ def normalisation_enabled(value):
     return bool(value)
 
 
+def is_first_view_fusion(method):
+    """multiview-stitcher's first_view_fusion, by its name or as 'exclusive' from older project files."""
+    return 'first_view' in (method or '') or 'exclus' in (method or '')
+
+
 def registration_method_kind(method):
     """The pairwise registration a method name selects: 'cpd', 'feature', 'elastix', 'ants' or 'phase_correlation'."""
     method = (method or '').lower()
@@ -1376,10 +1381,9 @@ class MVSRegistration:
         if 'compos' in fusion_method:
             fusion_method = None
             fuse_func = None
-        elif 'exclus' in fusion_method:
-            from muvis_align.fusion_methods.FusionMethodExclusive import FusionMethodExclusive
-            fusion_method = FusionMethodExclusive(sim0, self.debug)
-            fuse_func = fusion_method.fusion
+        elif is_first_view_fusion(fusion_method):
+            fusion_method = None
+            fuse_func = fusion.first_view_fusion
         elif 'add' in fusion_method:
             from muvis_align.fusion_methods.FusionMethodAdditive import FusionMethodAdditive
             fusion_method = FusionMethodAdditive(sim0, self.debug)
@@ -2105,8 +2109,8 @@ class MVSRegistration:
                                                    num_sources=len(msims),
                                                    num_z_positions=num_z_positions)
         saving_zarr = False
-        # exclusive takes each pixel from the first source covering it: the earliest acquired
-        order = (self.acquisition_order() if 'exclus' in (fusion_method or '') and len(msims) == len(self.sources)
+        # first view fusion takes each pixel from the first source covering it: the earliest acquired
+        order = (self.acquisition_order() if is_first_view_fusion(fusion_method) and len(msims) == len(self.sources)
                  else list(range(len(msims))))
         if is_channel_overlay:
             # each channel's sources fused together, onto the same grid
