@@ -17970,7 +17970,8 @@ them; a pass also advances with its iterations. Headless, the progress and resid
 <span class="normal">2408</span>
 <span class="normal">2409</span>
 <span class="normal">2410</span>
-<span class="normal">2411</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MVSRegistration</span><span class="p">:</span>
+<span class="normal">2411</span>
+<span class="normal">2412</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">MVSRegistration</span><span class="p">:</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">operation</span><span class="o">=</span><span class="s1">'register'</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">input_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                  <span class="n">source_metadata</span><span class="o">=</span><span class="p">{},</span> <span class="n">extra_metadata</span><span class="o">=</span><span class="p">{},</span>
                  <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">ui</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">debug</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
@@ -19500,10 +19501,11 @@ them; a pass also advances with its iterations. Headless, the progress and resid
                 <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s1">'Global registration: no registered pair, so kept at their metadata position: '</span>
                                 <span class="o">+</span> <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">file_labels</span><span class="p">[</span><span class="n">node</span><span class="p">])</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">unregistered</span><span class="p">))</span>
 
-        <span class="c1"># multiview_stitcher's own search is O(nodes x edges); a reference outside a component would send that</span>
-        <span class="c1"># component back to it, so only a connected graph gets one</span>
-        <span class="k">if</span> <span class="n">resolve_graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">nx</span><span class="o">.</span><span class="n">is_connected</span><span class="p">(</span><span class="n">resolve_graph</span><span class="p">):</span>
-            <span class="n">groupwise_resolution_kwargs</span><span class="p">[</span><span class="s1">'reference_view'</span><span class="p">]</span> <span class="o">=</span> <span class="n">find_reference_view</span><span class="p">(</span><span class="n">resolve_graph</span><span class="p">)</span>
+        <span class="c1"># one reference per connected part, each fixed in its own solve: multiview_stitcher's own search is</span>
+        <span class="c1"># O(nodes x edges), and a tie it leaves to set order</span>
+        <span class="n">groupwise_resolution_kwargs</span><span class="p">[</span><span class="s1">'reference_view'</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">find_reference_view</span><span class="p">(</span><span class="n">resolve_graph</span><span class="o">.</span><span class="n">subgraph</span><span class="p">(</span><span class="n">component</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">component</span> <span class="ow">in</span> <span class="n">nx</span><span class="o">.</span><span class="n">connected_components</span><span class="p">(</span><span class="n">resolve_graph</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">component</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">}</span>
 
         <span class="k">if</span> <span class="n">groupwise_resolution_method</span> <span class="o">==</span> <span class="n">ROBUST_LINEAR</span><span class="p">:</span>
             <span class="n">resolution_progress</span> <span class="o">=</span> <span class="n">progress_phase</span><span class="p">(</span><span class="n">progress_factory</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="n">default_robust_rounds</span><span class="p">,</span>
@@ -20354,8 +20356,7 @@ time, as a partial order cannot place the rest.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2025</span>
-<span class="normal">2026</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2026</span>
 <span class="normal">2027</span>
 <span class="normal">2028</span>
 <span class="normal">2029</span>
@@ -20366,7 +20367,8 @@ time, as a partial order cannot place the rest.</p>
 <span class="normal">2034</span>
 <span class="normal">2035</span>
 <span class="normal">2036</span>
-<span class="normal">2037</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">acquisition_order</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2037</span>
+<span class="normal">2038</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">acquisition_order</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Source indices in the order their metadata says they were acquired; source order when any states no</span>
 <span class="sd">    time, as a partial order cannot place the rest."""</span>
     <span class="n">times</span> <span class="o">=</span> <span class="p">[</span><span class="n">source</span><span class="o">.</span><span class="n">acquisition_time</span> <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sources</span><span class="p">]</span>
@@ -20651,8 +20653,7 @@ registration), else None.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2390</span>
-<span class="normal">2391</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2391</span>
 <span class="normal">2392</span>
 <span class="normal">2393</span>
 <span class="normal">2394</span>
@@ -20662,7 +20663,8 @@ registration), else None.</p>
 <span class="normal">2398</span>
 <span class="normal">2399</span>
 <span class="normal">2400</span>
-<span class="normal">2401</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">current_fused_output</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">):</span>
+<span class="normal">2401</span>
+<span class="normal">2402</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">current_fused_output</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The fused OME-Zarr's path if it was written after every saved registration file (it shows that</span>
 <span class="sd">    registration), else None."""</span>
     <span class="n">path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">output</span> <span class="o">+</span> <span class="n">output_filename</span> <span class="o">+</span> <span class="n">zarr_extension</span>
@@ -20801,8 +20803,7 @@ Only the blocks some source reaches are written - exactly these; a channel overl
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1928</span>
-<span class="normal">1929</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1929</span>
 <span class="normal">1930</span>
 <span class="normal">1931</span>
 <span class="normal">1932</span>
@@ -20854,7 +20855,8 @@ Only the blocks some source reaches are written - exactly these; a channel overl
 <span class="normal">1978</span>
 <span class="normal">1979</span>
 <span class="normal">1980</span>
-<span class="normal">1981</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">estimate_fusion_size</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fusion_method</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_spacing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dimension</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="normal">1981</span>
+<span class="normal">1982</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">estimate_fusion_size</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fusion_method</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_spacing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dimension</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                          <span class="n">block_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extra_metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Uncompressed bytes per level of the OME-Zarr fuse() would write, from source geometry alone (no msims):</span>
 <span class="sd">    {'levels': [{'spacing', 'shape', 'bytes'}], 'bytes', 'native'}.</span>
@@ -21197,8 +21199,7 @@ bar out over the levels.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2039</span>
-<span class="normal">2040</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2040</span>
 <span class="normal">2041</span>
 <span class="normal">2042</span>
 <span class="normal">2043</span>
@@ -21343,7 +21344,8 @@ bar out over the levels.</p>
 <span class="normal">2182</span>
 <span class="normal">2183</span>
 <span class="normal">2184</span>
-<span class="normal">2185</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fuse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msims</span><span class="p">,</span> <span class="n">fusion_method</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_spacing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="normal">2185</span>
+<span class="normal">2186</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fuse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">msims</span><span class="p">,</span> <span class="n">fusion_method</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_spacing</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">dimension</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_filename</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">block_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ome_version</span><span class="o">=</span><span class="n">default_ome_zarr_version</span><span class="p">,</span> <span class="n">extra_metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
          <span class="n">output_chunksize</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">level_bytes</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
@@ -21513,10 +21515,10 @@ result it returns, which is where the work is then done.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1873</span>
-<span class="normal">1874</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1874</span>
 <span class="normal">1875</span>
-<span class="normal">1876</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fuses_to_zarr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fusion_method</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dimension</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extra_metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">1876</span>
+<span class="normal">1877</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fuses_to_zarr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fusion_method</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dimension</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extra_metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Whether fuse() given an output filename writes the export itself; otherwise its caller saves the lazy</span>
 <span class="sd">    result it returns, which is where the work is then done."""</span>
     <span class="k">return</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_channel_overlay</span><span class="p">(</span><span class="n">dimension</span><span class="p">,</span> <span class="n">extra_metadata</span><span class="p">)</span> <span class="ow">and</span> <span class="s1">'compos'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">fusion_method</span> <span class="ow">or</span> <span class="s1">''</span><span class="p">)</span>
@@ -21571,8 +21573,7 @@ stack's slices have no z position of their own, and make_msims_3d() spaces them 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1878</span>
-<span class="normal">1879</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1879</span>
 <span class="normal">1880</span>
 <span class="normal">1881</span>
 <span class="normal">1882</span>
@@ -21581,7 +21582,8 @@ stack's slices have no z position of their own, and make_msims_3d() spaces them 
 <span class="normal">1885</span>
 <span class="normal">1886</span>
 <span class="normal">1887</span>
-<span class="normal">1888</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fusion_z_geometry</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">positions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scales</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">1888</span>
+<span class="normal">1889</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fusion_z_geometry</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">positions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">scales</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""(z scale, number of distinct z positions, whether 2D sources become a 3D stack) as fusion takes them: a</span>
 <span class="sd">    stack's slices have no z position of their own, and make_msims_3d() spaces them by index.</span>
 <span class="sd">    `positions` and `scales` default to the stored ones."""</span>
@@ -21612,8 +21614,7 @@ stack's slices have no z position of their own, and make_msims_3d() spaces them 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2365</span>
-<span class="normal">2366</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2366</span>
 <span class="normal">2367</span>
 <span class="normal">2368</span>
 <span class="normal">2369</span>
@@ -21635,7 +21636,8 @@ stack's slices have no z position of their own, and make_msims_3d() spaces them 
 <span class="normal">2385</span>
 <span class="normal">2386</span>
 <span class="normal">2387</span>
-<span class="normal">2388</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metric_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pair</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">2388</span>
+<span class="normal">2389</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metric_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pair</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="n">metrics</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">metrics</span>
     <span class="k">if</span> <span class="n">pair</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">pair</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
@@ -21679,10 +21681,10 @@ stack's slices have no z position of their own, and make_msims_3d() spaces them 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2209</span>
-<span class="normal">2210</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2210</span>
 <span class="normal">2211</span>
-<span class="normal">2212</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">group_pair_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2212</span>
+<span class="normal">2213</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">group_pair_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
     <span class="k">return</span> <span class="p">{</span><span class="n">labels</span><span class="p">:</span> <span class="p">{</span><span class="bp">self</span><span class="o">.</span><span class="n">reg_transform_key</span><span class="p">:</span> <span class="n">entry</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'metrics'</span><span class="p">,</span> <span class="p">{})</span>
                      <span class="o">|</span> <span class="p">{</span><span class="n">default_quality_key</span><span class="p">:</span> <span class="n">entry</span><span class="p">[</span><span class="n">default_quality_key</span><span class="p">]}}</span>
             <span class="k">for</span> <span class="n">labels</span><span class="p">,</span> <span class="n">entry</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">group_pairs</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -22558,11 +22560,11 @@ fusion).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1867</span>
-<span class="normal">1868</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1868</span>
 <span class="normal">1869</span>
 <span class="normal">1870</span>
-<span class="normal">1871</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_channel_overlay</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dimension</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extra_metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">1871</span>
+<span class="normal">1872</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">is_channel_overlay</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dimension</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">extra_metadata</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="k">if</span> <span class="n">extra_metadata</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">extra_metadata</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">extra_metadata</span>
     <span class="n">channels</span> <span class="o">=</span> <span class="n">extra_metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'channels'</span><span class="p">,</span> <span class="p">[])</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">extra_metadata</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="p">[]</span>
@@ -22681,14 +22683,14 @@ fusion).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2269</span>
-<span class="normal">2270</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2270</span>
 <span class="normal">2271</span>
 <span class="normal">2272</span>
 <span class="normal">2273</span>
 <span class="normal">2274</span>
 <span class="normal">2275</span>
-<span class="normal">2276</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log_residuals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">residuals</span><span class="p">):</span>
+<span class="normal">2276</span>
+<span class="normal">2277</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">log_residuals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">residuals</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Each pair's residual from the global solution (RMS distance, physical units), the largest first."""</span>
     <span class="k">if</span> <span class="n">residuals</span><span class="p">:</span>
         <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">residuals</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
@@ -22813,15 +22815,15 @@ None if neither tells sections apart.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2403</span>
-<span class="normal">2404</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2404</span>
 <span class="normal">2405</span>
 <span class="normal">2406</span>
 <span class="normal">2407</span>
 <span class="normal">2408</span>
 <span class="normal">2409</span>
 <span class="normal">2410</span>
-<span class="normal">2411</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">output_exists</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">output_format</span><span class="p">):</span>
+<span class="normal">2411</span>
+<span class="normal">2412</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">output_exists</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">output_format</span><span class="p">):</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">output_format</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'.'</span><span class="p">):</span>
         <span class="n">output_format</span> <span class="o">=</span> <span class="s1">'.'</span> <span class="o">+</span> <span class="n">output_format</span>
     <span class="n">output_filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">output</span> <span class="o">+</span> <span class="n">output_filename</span> <span class="o">+</span> <span class="n">output_format</span>
@@ -23338,7 +23340,8 @@ None if neither tells sections apart.</p>
 <span class="normal">1854</span>
 <span class="normal">1855</span>
 <span class="normal">1856</span>
-<span class="normal">1857</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register_global</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pair_msims</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pairs_graph</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">1857</span>
+<span class="normal">1858</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">register_global</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pair_msims</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">pairs_graph</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="n">logging</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s1">'Global registration...'</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">pairs_graph</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -23389,10 +23392,11 @@ None if neither tells sections apart.</p>
             <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s1">'Global registration: no registered pair, so kept at their metadata position: '</span>
                             <span class="o">+</span> <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">file_labels</span><span class="p">[</span><span class="n">node</span><span class="p">])</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">unregistered</span><span class="p">))</span>
 
-    <span class="c1"># multiview_stitcher's own search is O(nodes x edges); a reference outside a component would send that</span>
-    <span class="c1"># component back to it, so only a connected graph gets one</span>
-    <span class="k">if</span> <span class="n">resolve_graph</span><span class="o">.</span><span class="n">number_of_nodes</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">nx</span><span class="o">.</span><span class="n">is_connected</span><span class="p">(</span><span class="n">resolve_graph</span><span class="p">):</span>
-        <span class="n">groupwise_resolution_kwargs</span><span class="p">[</span><span class="s1">'reference_view'</span><span class="p">]</span> <span class="o">=</span> <span class="n">find_reference_view</span><span class="p">(</span><span class="n">resolve_graph</span><span class="p">)</span>
+    <span class="c1"># one reference per connected part, each fixed in its own solve: multiview_stitcher's own search is</span>
+    <span class="c1"># O(nodes x edges), and a tie it leaves to set order</span>
+    <span class="n">groupwise_resolution_kwargs</span><span class="p">[</span><span class="s1">'reference_view'</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">find_reference_view</span><span class="p">(</span><span class="n">resolve_graph</span><span class="o">.</span><span class="n">subgraph</span><span class="p">(</span><span class="n">component</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">component</span> <span class="ow">in</span> <span class="n">nx</span><span class="o">.</span><span class="n">connected_components</span><span class="p">(</span><span class="n">resolve_graph</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">component</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">}</span>
 
     <span class="k">if</span> <span class="n">groupwise_resolution_method</span> <span class="o">==</span> <span class="n">ROBUST_LINEAR</span><span class="p">:</span>
         <span class="n">resolution_progress</span> <span class="o">=</span> <span class="n">progress_phase</span><span class="p">(</span><span class="n">progress_factory</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="n">default_robust_rounds</span><span class="p">,</span>
@@ -24169,8 +24173,7 @@ None if neither tells sections apart.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2283</span>
-<span class="normal">2284</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2284</span>
 <span class="normal">2285</span>
 <span class="normal">2286</span>
 <span class="normal">2287</span>
@@ -24178,7 +24181,8 @@ None if neither tells sections apart.</p>
 <span class="normal">2289</span>
 <span class="normal">2290</span>
 <span class="normal">2291</span>
-<span class="normal">2292</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="n">zarr_extension</span><span class="p">,</span> <span class="n">transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">translations0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="p">[],</span>
+<span class="normal">2292</span>
+<span class="normal">2293</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">data</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="n">zarr_extension</span><span class="p">,</span> <span class="n">transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">translations0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="p">[],</span>
          <span class="n">block_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ome_version</span><span class="o">=</span><span class="n">default_ome_zarr_version</span><span class="p">,</span> <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
     <span class="k">if</span> <span class="n">output_filename</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">output_filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">output</span> <span class="o">+</span> <span class="n">output_filename</span>
@@ -24211,8 +24215,7 @@ transform key; the registered one sorts first, so it is the default view.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2334</span>
-<span class="normal">2335</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2335</span>
 <span class="normal">2336</span>
 <span class="normal">2337</span>
 <span class="normal">2338</span>
@@ -24227,7 +24230,8 @@ transform key; the registered one sorts first, so it is the default view.</p>
 <span class="normal">2347</span>
 <span class="normal">2348</span>
 <span class="normal">2349</span>
-<span class="normal">2350</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_composed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">msims</span><span class="p">,</span> <span class="n">channels</span><span class="p">,</span> <span class="n">min_length</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">compression</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">2350</span>
+<span class="normal">2351</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_composed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">msims</span><span class="p">,</span> <span class="n">channels</span><span class="p">,</span> <span class="n">min_length</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">compression</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Each source as its own image at its native levels, in one OME-Zarr 0.6 scene with a coordinate system per</span>
 <span class="sd">    transform key; the registered one sorts first, so it is the default view."""</span>
     <span class="n">transform_keys</span> <span class="o">=</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">reg_transform_key</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">source_transform_key</span><span class="p">])</span>
@@ -24267,8 +24271,7 @@ converted from the OME-Zarr fuse() wrote as <code>output_filename</code> + fusio
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2294</span>
-<span class="normal">2295</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2295</span>
 <span class="normal">2296</span>
 <span class="normal">2297</span>
 <span class="normal">2298</span>
@@ -24286,7 +24289,8 @@ converted from the OME-Zarr fuse() wrote as <code>output_filename</code> + fusio
 <span class="normal">2310</span>
 <span class="normal">2311</span>
 <span class="normal">2312</span>
-<span class="normal">2313</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_fused</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">fused</span><span class="p">,</span> <span class="n">is_saved</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="n">zarr_extension</span><span class="p">,</span> <span class="n">transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="normal">2313</span>
+<span class="normal">2314</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_fused</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">fused</span><span class="p">,</span> <span class="n">is_saved</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="n">zarr_extension</span><span class="p">,</span> <span class="n">transform_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                <span class="n">translations0</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="p">[],</span> <span class="n">block_size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ome_version</span><span class="o">=</span><span class="n">default_ome_zarr_version</span><span class="p">,</span>
                <span class="n">progress_factory</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""A fuse() result as `format`, unless fuse() wrote it already; returns the fused image as written. A TIFF is</span>
@@ -24329,8 +24333,7 @@ by kind, replacing those of an earlier run.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2214</span>
-<span class="normal">2215</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2215</span>
 <span class="normal">2216</span>
 <span class="normal">2217</span>
 <span class="normal">2218</span>
@@ -24340,7 +24343,8 @@ by kind, replacing those of an earlier run.</p>
 <span class="normal">2222</span>
 <span class="normal">2223</span>
 <span class="normal">2224</span>
-<span class="normal">2225</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_group_pair_mappings</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2225</span>
+<span class="normal">2226</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_group_pair_mappings</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Split pairing's group (e.g. section) pairs added to the pair mappings file, keyed by their labels and marked</span>
 <span class="sd">    by kind, replacing those of an earlier run."""</span>
     <span class="n">pair_mappings_filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">output</span> <span class="o">+</span> <span class="n">default_pair_mappings_name</span>
@@ -24372,11 +24376,11 @@ by kind, replacing those of an earlier run.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2227</span>
-<span class="normal">2228</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2228</span>
 <span class="normal">2229</span>
 <span class="normal">2230</span>
-<span class="normal">2231</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_mappings</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mappings</span><span class="p">):</span>
+<span class="normal">2231</span>
+<span class="normal">2232</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_mappings</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mappings</span><span class="p">):</span>
     <span class="n">mappings_filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">output</span> <span class="o">+</span> <span class="n">default_mappings_name</span>
     <span class="n">output_mappings</span> <span class="o">=</span> <span class="p">{</span><span class="bp">self</span><span class="o">.</span><span class="n">filenames</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">key</span><span class="p">)]:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">mapping</span><span class="o">.</span><span class="n">sel</span><span class="p">(</span><span class="n">t</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
                        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">mapping</span> <span class="ow">in</span> <span class="n">mappings</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -24401,8 +24405,7 @@ by kind, replacing those of an earlier run.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2233</span>
-<span class="normal">2234</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2234</span>
 <span class="normal">2235</span>
 <span class="normal">2236</span>
 <span class="normal">2237</span>
@@ -24419,7 +24422,8 @@ by kind, replacing those of an earlier run.</p>
 <span class="normal">2248</span>
 <span class="normal">2249</span>
 <span class="normal">2250</span>
-<span class="normal">2251</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_mappings_csv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mappings</span><span class="p">,</span> <span class="n">normalise_orientation</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="normal">2251</span>
+<span class="normal">2252</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_mappings_csv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mappings</span><span class="p">,</span> <span class="n">normalise_orientation</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
     <span class="n">data</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">mappings_header</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'id'</span><span class="p">,</span><span class="s1">' filename'</span><span class="p">,</span> <span class="s1">'x_pixels'</span><span class="p">,</span> <span class="s1">'y_pixels'</span><span class="p">,</span> <span class="s1">'z_pixels'</span><span class="p">,</span> <span class="s1">'x'</span><span class="p">,</span> <span class="s1">'y'</span><span class="p">,</span> <span class="s1">'z'</span><span class="p">,</span> <span class="s1">'rotation'</span><span class="p">]</span>
     <span class="n">mappings_filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">output</span> <span class="o">+</span> <span class="n">default_mappings_tabular_name</span>
@@ -24461,8 +24465,7 @@ resuming.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2253</span>
-<span class="normal">2254</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2254</span>
 <span class="normal">2255</span>
 <span class="normal">2256</span>
 <span class="normal">2257</span>
@@ -24475,7 +24478,8 @@ resuming.</p>
 <span class="normal">2264</span>
 <span class="normal">2265</span>
 <span class="normal">2266</span>
-<span class="normal">2267</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metrics</span><span class="p">):</span>
+<span class="normal">2267</span>
+<span class="normal">2268</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metrics</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The registered pairs' metrics, then split pairing's group pairs' (without filenames), also read back on</span>
 <span class="sd">    resuming."""</span>
     <span class="n">pair_metrics</span> <span class="o">=</span> <span class="p">{</span><span class="n">keys</span><span class="p">:</span> <span class="p">{</span><span class="n">metric</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">metric</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">metric_dict</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">reg_transform_key</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
@@ -24513,8 +24517,7 @@ resuming.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2315</span>
-<span class="normal">2316</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2316</span>
 <span class="normal">2317</span>
 <span class="normal">2318</span>
 <span class="normal">2319</span>
@@ -24530,7 +24533,8 @@ resuming.</p>
 <span class="normal">2329</span>
 <span class="normal">2330</span>
 <span class="normal">2331</span>
-<span class="normal">2332</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_native_levels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">msim</span><span class="p">,</span> <span class="n">position</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_length</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+<span class="normal">2332</span>
+<span class="normal">2333</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_native_levels</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">output_filename</span><span class="p">,</span> <span class="n">msim</span><span class="p">,</span> <span class="n">position</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">channels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_length</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
                        <span class="n">compression</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ome_version</span><span class="o">=</span><span class="n">default_ome_zarr_version</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Write msim's own native pyramid levels as-is, without resampling (see save_ome_multiscale_levels()).</span>
 
@@ -24568,8 +24572,7 @@ resuming.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2196</span>
-<span class="normal">2197</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2197</span>
 <span class="normal">2198</span>
 <span class="normal">2199</span>
 <span class="normal">2200</span>
@@ -24579,7 +24582,8 @@ resuming.</p>
 <span class="normal">2204</span>
 <span class="normal">2205</span>
 <span class="normal">2206</span>
-<span class="normal">2207</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_pair_mappings</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mappings</span><span class="p">,</span> <span class="n">qualities</span><span class="p">,</span> <span class="n">bboxes</span><span class="p">):</span>
+<span class="normal">2207</span>
+<span class="normal">2208</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_pair_mappings</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">mappings</span><span class="p">,</span> <span class="n">qualities</span><span class="p">,</span> <span class="n">bboxes</span><span class="p">):</span>
     <span class="n">pair_mappings_filename</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">output</span> <span class="o">+</span> <span class="n">default_pair_mappings_name</span>
     <span class="n">output_mappings</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">for</span> <span class="n">keys</span><span class="p">,</span> <span class="n">mapping</span> <span class="ow">in</span> <span class="n">mappings</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
@@ -24613,14 +24617,14 @@ resuming.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2187</span>
-<span class="normal">2188</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2188</span>
 <span class="normal">2189</span>
 <span class="normal">2190</span>
 <span class="normal">2191</span>
 <span class="normal">2192</span>
 <span class="normal">2193</span>
-<span class="normal">2194</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_pair_results</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pair_mappings</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">qualities</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="normal">2194</span>
+<span class="normal">2195</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_pair_results</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pair_mappings</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">qualities</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The pair mappings file, each pair with its quality (from `metrics` unless given) and its pairs graph bbox."""</span>
     <span class="k">if</span> <span class="n">qualities</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">qualities</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">metric</span><span class="p">[</span><span class="n">default_transform_key</span><span class="p">][</span><span class="n">default_quality_key</span><span class="p">]</span>
@@ -24648,10 +24652,10 @@ resuming.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2278</span>
-<span class="normal">2279</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2279</span>
 <span class="normal">2280</span>
-<span class="normal">2281</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_residuals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">residuals</span><span class="p">):</span>
+<span class="normal">2281</span>
+<span class="normal">2282</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">save_residuals</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">residuals</span><span class="p">):</span>
     <span class="n">rows</span> <span class="o">=</span> <span class="p">[[</span><span class="bp">self</span><span class="o">.</span><span class="n">file_labels</span><span class="p">[</span><span class="n">keys</span><span class="p">[</span><span class="mi">0</span><span class="p">]],</span> <span class="bp">self</span><span class="o">.</span><span class="n">file_labels</span><span class="p">[</span><span class="n">keys</span><span class="p">[</span><span class="mi">1</span><span class="p">]],</span> <span class="bp">self</span><span class="o">.</span><span class="n">filenames</span><span class="p">[</span><span class="n">keys</span><span class="p">[</span><span class="mi">0</span><span class="p">]],</span> <span class="bp">self</span><span class="o">.</span><span class="n">filenames</span><span class="p">[</span><span class="n">keys</span><span class="p">[</span><span class="mi">1</span><span class="p">]],</span>
              <span class="n">value</span><span class="p">]</span> <span class="k">for</span> <span class="n">keys</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">residuals</span><span class="o">.</span><span class="n">items</span><span class="p">())]</span>
     <span class="n">export_csv</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output</span> <span class="o">+</span> <span class="n">residuals_name</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="n">pair_table_columns</span> <span class="o">+</span> <span class="p">[</span><span class="s1">'residual'</span><span class="p">])</span>
@@ -25095,8 +25099,7 @@ z-position or channel.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/MVSRegistration.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2352</span>
-<span class="normal">2353</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">2353</span>
 <span class="normal">2354</span>
 <span class="normal">2355</span>
 <span class="normal">2356</span>
@@ -25106,7 +25109,8 @@ z-position or channel.</p>
 <span class="normal">2360</span>
 <span class="normal">2361</span>
 <span class="normal">2362</span>
-<span class="normal">2363</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">summary_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="normal">2363</span>
+<span class="normal">2364</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">summary_metrics</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The registration's metrics over all its pairs, by name; empty without a registration."""</span>
     <span class="n">summary</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">metrics</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'summary'</span><span class="p">,</span> <span class="p">{})</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">reg_transform_key</span> <span class="ow">in</span> <span class="n">summary</span><span class="p">:</span>
