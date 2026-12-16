@@ -3,6 +3,7 @@ import threading
 import logging
 import time
 from contextlib import nullcontext
+import networkx as nx
 import numpy as np
 import pytest
 from pathlib import Path
@@ -13,6 +14,7 @@ from muvis_align.constants import default_fusion_memory_pool, default_fusion_wor
 from muvis_align.MVSRegistration import MVSRegistration, RegState
 from muvis_align.image.flatfield import apply_msim_flatfield_model
 from muvis_align.image.util import get_msim_image0
+from muvis_align.robust_resolution import find_reference_view
 from tests.data_builders import DATA_DIR, TIFF_FILES, ZARR_FILES, make_msim, prepared_registration
 
 S000_TILES = [(DATA_DIR / name).as_posix() for name in ZARR_FILES]
@@ -1596,3 +1598,34 @@ def test_pairs_at_the_minimum_quality_or_below_are_left_out_of_the_solve_and_the
     assert all(reg.pairs_graph.has_edge(*edge) for edge in tile_pairs)
     np.testing.assert_array_equal(np.asarray(results['mappings'][tile]).squeeze(), np.eye(3))
     assert str(reg.file_labels[tile]) in caplog.text
+
+
+def test_each_part_of_a_split_pairs_graph_keeps_its_own_reference_view_fixed(monkeypatch, tmp_path):
+    """Tiles in two groups without a pair between them: each group's best-connected tile is its reference and stays
+    where it is, rather than one group's reference left to multiview-stitcher's tie-break."""
+    import muvis_align.MVSRegistration as mvs_module
+    reg = prepared_registration(S000_TILES, tmp_path)
+    params = {'method': 'phase_correlation', 'pairing': 'orthogonal', 'transform_type': 'translation',
+              'groupwise_resolution_method': 'robust_linear'}
+    reg.register_pairs(reg.register_msims, params=params)
+    # 2x2 tiles: the pairs between rows fail, leaving one pair per row
+    for edge in reg.pairs_graph.edges:
+        rows = {reg.file_labels[node].split('_')[0] for node in edge}
+        reg.pairs_graph.edges[edge]['quality'] = 0.0 if len(rows) > 1 else 1.0
+    solved = []
+    original = mvs_module.groupwise_resolution
+
+    def recorded(graph, method=None, **kwargs):
+        solved.append((graph, kwargs))
+        return original(graph, method=method, **kwargs)
+    monkeypatch.setattr(mvs_module, 'groupwise_resolution', recorded)
+
+    results = reg.register_global(reg.pair_msims, params=params)
+
+    graph, kwargs = solved[0]
+    components = [component for component in nx.connected_components(graph) if len(component) > 1]
+    assert len(components) == 2
+    references = kwargs['reference_view']
+    assert sorted(references) == sorted(find_reference_view(graph.subgraph(component)) for component in components)
+    for reference in references:
+        np.testing.assert_array_equal(np.asarray(results['mappings'][reference]).squeeze(), np.eye(3))

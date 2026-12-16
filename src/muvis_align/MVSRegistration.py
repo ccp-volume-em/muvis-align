@@ -1737,10 +1737,11 @@ class MVSRegistration:
                 logging.warning('Global registration: no registered pair, so kept at their metadata position: '
                                 + ', '.join(str(self.file_labels[node]) for node in unregistered))
 
-        # multiview_stitcher's own search is O(nodes x edges); a reference outside a component would send that
-        # component back to it, so only a connected graph gets one
-        if resolve_graph.number_of_nodes() > 2 and nx.is_connected(resolve_graph):
-            groupwise_resolution_kwargs['reference_view'] = find_reference_view(resolve_graph)
+        # one reference per connected part, each fixed in its own solve: multiview_stitcher's own search is
+        # O(nodes x edges), and a tie it leaves to set order
+        groupwise_resolution_kwargs['reference_view'] = {
+            find_reference_view(resolve_graph.subgraph(component))
+            for component in nx.connected_components(resolve_graph) if len(component) > 1}
 
         if groupwise_resolution_method == ROBUST_LINEAR:
             resolution_progress = progress_phase(progress_factory, total=default_robust_rounds,

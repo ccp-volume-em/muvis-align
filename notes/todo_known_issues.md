@@ -109,8 +109,6 @@ MINOR
   - [ ] Not Compose: the slides project's registered layout is tilted a few degrees (0 rotation per tile, shifts
         growing along rows/columns, up to 22um). The 24um step (fn*24, 25.6um tiles) has nothing in the FastEM
         tiffs to check it against.
-- [ ] **Per-component reference views** (multiview-stitcher #202): pass find_reference_view of each component, so a
-      graph in several parts no longer leaves the reference to MVS's tie-break.
 - [ ] **antspyx holds numpy and scipy back** - antspyx 0.6.3 (in `[all]`) requires `numpy<2.4` and `scipy<1.16`,
       so `pip install "muvis-align[all]"` downgrades both (2.5.2 -> 2.3.5, 1.18.1 -> 1.15.3 locally). Kept in `[all]`;
       muvis-align-env stays without antspyx/itk-elastix to keep the latest. Revisit once antspyx relaxes these.
@@ -183,6 +181,10 @@ REFACTORING
 
 ## Done
 
+- **A reference view per connected part** (multiview-stitcher #202): register_global passes find_reference_view
+  of each part of the pairs graph, not only of a connected one, so every part keeps its best-connected tile fixed
+  rather than leaving it to multiview-stitcher's search (O(nodes x edges), ties in set order). On repo data, connected
+  or split at the sections, the same tiles stay fixed as before and the transforms are identical.
 - **Physical units in napari** - images and shapes already had the sources' scale and positions in um, but no
   unit, so napari read them as pixels: every placed layer now has units='micrometer' (constants.spatial_unit),
   as empanada-napari's layers got (836aff0). The feature-match view stays in pixels, which it is drawn in.
