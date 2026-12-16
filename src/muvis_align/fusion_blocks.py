@@ -483,6 +483,10 @@ def fuse_levels_to_ome_zarr(msims, levels, output_zarr_url, transform_key, level
     over all levels, each its share of the square root of `level_weights` (the bytes it writes), else of its voxels."""
     ngff_version, creation_kwargs = _zarr_options(zarr_options)
     _remove_existing(output_zarr_url, zarr_options)
+    if ranks is not None:
+        # pixel sizes read from metadata differ in the last digits: sources of one level rank alike, so are averaged
+        level_sizes = source_level_sizes(ranks)
+        ranks = [level_sizes[rank] for rank in ranks]
     logging.info(f'Fusion levels {[float(round(level[0], 4)) for level in levels]}')
     paths = level_paths(len(levels))
     if level_weights is None or len(level_weights) != len(levels) or not sum(level_weights) > 0:

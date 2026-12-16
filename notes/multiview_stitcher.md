@@ -231,8 +231,9 @@ reweighting `linear_two_pass` fits better at close to `linear_two_pass`'s cost. 
   meatballs fusion 102 -> 80s.
 - **Largely done upstream in #205 (0.1.65):** one shared numpy plan, each chunk picking its views by a vectorised box
   test (muvis-align's numpy patch removed). muvis-align still runs only the blocks a source reaches, zeroes a single
-  plane's z padding, ranks finer views and budgets block memory; not measured: one `prepare_block_fusion` over all
-  sources instead of one per source group.
+  plane's z padding, ranks finer views and budgets block memory. One `prepare_block_fusion` over all sources instead
+  of one per source group (measured 2026-12-16): slides setup 2.26 -> 0.05s of a ~9 min export, data_subset fusion
+  the same time and pixels; kept per group, as one plan cannot rank.
 
 #### 8b. `simple_average_fusion` in one pass
 

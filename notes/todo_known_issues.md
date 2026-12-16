@@ -109,8 +109,6 @@ MINOR
   - [ ] Not Compose: the slides project's registered layout is tilted a few degrees (0 rotation per tile, shifts
         growing along rows/columns, up to 22um). The 24um step (fn*24, 25.6um tiles) has nothing in the FastEM
         tiffs to check it against.
-- [ ] **One prepare_block_fusion over all sources** (multiview-stitcher #205's shared plan) instead of one per source
-      group in fuse_into_zarr_array: time it on slides/meatballs; ranks still need the group path.
 - [ ] **Per-component reference views** (multiview-stitcher #202): pass find_reference_view of each component, so a
       graph in several parts no longer leaves the reference to MVS's tie-break.
 - [ ] **antspyx holds numpy and scipy back** - antspyx 0.6.3 (in `[all]`) requires `numpy<2.4` and `scipy<1.16`,
