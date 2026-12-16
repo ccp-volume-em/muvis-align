@@ -1266,21 +1266,24 @@ orthogonally. It max-projects z to register the pairs in 2D.</p>
 <h4 id="fusion-options">Fusion Options</h4>
 <p>Combine registered images into a single output, and write it.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">fusion</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">average</span><span class="w">          </span><span class="c1"># average, first_view_fusion, additive, compose</span>
+<span class="w">  </span><span class="nt">method</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">simple_average_fusion</span><span class="w">   </span><span class="c1"># simple_average_fusion, first_view_fusion, compose</span>
 <span class="w">  </span><span class="nt">spacing</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">native</span><span class="w">          </span><span class="c1"># native, mean, min, max</span>
 <span class="w">  </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ome.zarr</span><span class="w">          </span><span class="c1"># ome.zarr or ome.tiff</span>
 <span class="w">  </span><span class="nt">block_size</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">4096</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4096</span><span class="p p-Indicator">]</span>
 <span class="w">  </span><span class="nt">ome_version</span><span class="p">:</span><span class="w"> </span><span class="s">'0.5'</span>
 </code></pre></div>
 <p><strong>Fusion Methods:</strong></p>
+<p>The methods are multiview-stitcher's fusion functions, by name; any other of them (e.g. <code>weighted_average_fusion</code>,
+<code>max_fusion</code>) can be given too.</p>
 <ul>
-<li><code>average</code> (default) - Average overlapping pixels</li>
+<li><code>simple_average_fusion</code> (default) - Average overlapping pixels</li>
 <li><code>first_view_fusion</code> - Each pixel from the earliest acquired source covering it (acquisition time from the
-  sources' metadata, else source order), no blending. <code>exclusive</code>, its former name, still works</li>
-<li><code>additive</code> - Sum overlapping regions</li>
+  sources' metadata, else source order), no blending</li>
 <li><code>compose</code> - No fusion: each source keeps its own pyramid, written as one OME-Zarr 0.6 scene with a
   <code>registered</code> and a <code>source_metadata</code> coordinate system (<code>registered</code> is the default view). Always OME-Zarr 0.6, whatever <code>ome_version</code> is set</li>
 </ul>
+<p>Older names still work: <code>average</code> and <code>additive</code> (which was the same average) are <code>simple_average_fusion</code>,
+<code>exclusive</code> is <code>first_view_fusion</code>.</p>
 <p><strong>Fusion Options:</strong></p>
 <table>
 <thead>
