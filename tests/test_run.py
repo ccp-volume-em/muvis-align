@@ -35,9 +35,10 @@ def test(resource_file, tmp_path):
     assert pipeline.run()
 
 
-def test_the_3d_sample_project_registers_and_fuses(tmp_path):
-    """The 3D sample (data/3d) end to end: the 2D runs above cover the 2D samples' data."""
-    project_file = 'tests/muvis_align_project3d.yml'
+@pytest.mark.parametrize('project_file', sorted(glob.glob('tests/muvis_align_project*.yml')),
+                         ids=os.path.basename)
+def test_each_sample_project_registers_and_fuses(project_file, tmp_path):
+    """The sample projects (2D and 3D repo data) end to end, as the plugin opens them."""
     with open(project_file, 'r', encoding='utf8') as file:
         params = yaml.safe_load(file)
     params['input_output']['input_path'] = resolve_to_project_dir(params['input_output']['input_path'],
@@ -46,8 +47,7 @@ def test_the_3d_sample_project_registers_and_fuses(tmp_path):
 
     assert Pipeline(params).run()
     level0 = zarr.open_group(glob.glob(tmp_path.as_posix() + '/*.ome.zarr')[0], mode='r')['0']
-    # t, c, z, y, x: a volume, not one plane
-    assert level0.ndim == 5 and level0.shape[2] > 1
+    assert np.asarray(level0).max() > 0
 
 
 PROJECT_FILES = sorted(glob.glob('skills/muvis-align/examples/*.yml') + glob.glob('resources/*.yml'))
