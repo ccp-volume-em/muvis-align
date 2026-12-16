@@ -64,9 +64,15 @@ def normalisation_enabled(value):
     return bool(value)
 
 
-def is_first_view_fusion(method):
-    """multiview-stitcher's first_view_fusion, by its name or as 'exclusive' from older project files."""
-    return 'first_view' in (method or '') or 'exclus' in (method or '')
+def get_fusion_function(method):
+    """multiview-stitcher's fusion function `method` names (or OLD_FUSION_METHODS), simple_average_fusion by default;
+    None for compose (no fusion)."""
+    method = OLD_FUSION_METHODS.get(method, method or '')
+    if 'compos' in method:
+        return None
+    if method.endswith('_fusion') and callable(getattr(fusion, method, None)):
+        return getattr(fusion, method)
+    return fusion.simple_average_fusion
 
 
 def registration_method_kind(method):
@@ -1328,7 +1334,7 @@ class MVSRegistration:
         """
         params = params or {}
         # the binning and overlap helpers below do not handle a 'c' dim themselves
-        if 'c' in get_msim_dims(msim1):
+        if 'c' in get_msim_image0(msim1).dims:
             chosen = {}
             msim1 = msi_utils.multiscale_sel_coords(
                 msim1, {'c': resolve_registration_channel(msim1, params.get('channel', 0), chosen)})
@@ -1365,7 +1371,9 @@ class MVSRegistration:
         result = pairwise_reg_func(fixed_data, moving_data, **pairwise_reg_func_kwargs)
 
         try:
-            transform = affine_from_intrinsic_affine(result['affine_matrix'], sims_pixel_space, self.source_transform_key)
+            transform = registration.get_affine_from_intrinsic_affine(
+                result['affine_matrix'], sims_pixel_space[0], sims_pixel_space[1],
+                transform_key_fixed=self.source_transform_key, transform_key_moving=self.source_transform_key)
         except NotImplementedError:
             transform = result['affine_matrix']
 
@@ -1374,28 +1382,6 @@ class MVSRegistration:
     def fusion_settings(self):
         """(method, output spacing) from the fusion section, the spacing defaulting to native as in the plugin."""
         return self.fusion_params.get('method', ''), self.fusion_params.get('spacing') or 'native'
-
-    def create_fusion_method(self, fusion_method, sim0):
-        if fusion_method is None:
-            fusion_method = ''
-        if 'compos' in fusion_method:
-            fusion_method = None
-            fuse_func = None
-        elif is_first_view_fusion(fusion_method):
-            fusion_method = None
-            fuse_func = fusion.first_view_fusion
-        elif 'add' in fusion_method:
-            from muvis_align.fusion_methods.FusionMethodAdditive import FusionMethodAdditive
-            fusion_method = FusionMethodAdditive(sim0, self.debug)
-            fuse_func = fusion_method.fusion
-        else:
-            from muvis_align.fusion_methods.FusionMethodAverage import FusionMethodAverage
-            fusion_method = FusionMethodAverage(sim0, self.debug)
-            fuse_func = fusion_method.fusion
-
-        self.fusion_method = fusion_method
-
-        return fuse_func
 
     def register(self, register_msims=None, params=None):
         pair_results = self.register_pairs(register_msims=register_msims, params=params)
@@ -1474,7 +1460,7 @@ class MVSRegistration:
         # ******* start MVS registration functions
 
         with Timer('pair registration: select channel', verbose=self.logging_time):
-            has_channel = ["c" in get_msim_dims(msim) for msim in register_msims]
+            has_channel = ["c" in get_msim_image0(msim).dims for msim in register_msims]
             if has_channel[0]:
                 if reg_channel is None and reg_channel_index is None:
                     raise Exception("Please choose a registration channel.")
@@ -1784,7 +1770,7 @@ class MVSRegistration:
                                  desc='Applying transforms') as pbar, \
                 Timer('apply registered transforms', verbose=self.logging_time):
             for imsim, msim in enumerate(pair_msims):
-                set_msim_affine(
+                msi_utils.set_affine_transform(
                     msim,
                     transforms[imsim],
                     transform_key=self.reg_transform_key,
@@ -1840,7 +1826,7 @@ class MVSRegistration:
                 Timer('store transforms on sources', verbose=self.logging_time):
             for index, reg_msim in enumerate(pair_msims):
                 reg_transform = msi_utils.get_transform_from_msim(reg_msim, transform_key=self.reg_transform_key)
-                set_msim_affine(self.msims[index], reg_transform, transform_key=self.reg_transform_key)
+                msi_utils.set_affine_transform(self.msims[index], reg_transform, transform_key=self.reg_transform_key)
                 if pbar is not None:
                     pbar.update(1)
 
@@ -2110,14 +2096,15 @@ class MVSRegistration:
                                                    num_z_positions=num_z_positions)
         saving_zarr = False
         # first view fusion takes each pixel from the first source covering it: the earliest acquired
-        order = (self.acquisition_order() if is_first_view_fusion(fusion_method) and len(msims) == len(self.sources)
+        order = (self.acquisition_order()
+                 if get_fusion_function(fusion_method) is fusion.first_view_fusion and len(msims) == len(self.sources)
                  else list(range(len(msims))))
         if is_channel_overlay:
             # each channel's sources fused together, onto the same grid
             groups = self.channel_groups()
             labels = self.channel_labels(channels)
             labels = [labels[group] for group in sorted(set(groups))]
-            fuse_func = self.create_fusion_method(fusion_method, sim0)
+            fuse_func = get_fusion_function(fusion_method)
             channel_results = []
             for group in sorted(set(groups)):
                 group_msims = unify_msim_channels([msims[index] for index in order if groups[index] == group])
@@ -2136,7 +2123,7 @@ class MVSRegistration:
                 logging.info(f'Fusion method: {fusion_method}')
             else:
                 logging.info('Fusion method: [default method]')
-            fuse_func = self.create_fusion_method(fusion_method, sim0)
+            fuse_func = get_fusion_function(fusion_method)
             if fuse_func:
                 msims = [msims[index] for index in order]
                 saving_zarr = output_filename is not None
@@ -2336,7 +2323,7 @@ class MVSRegistration:
         if channels is None:
             channels = self.extra_metadata.get('channels', []) if isinstance(self.extra_metadata, dict) else []
 
-        if position is not None and 'z' not in get_msim_dims(msim):
+        if position is not None and 'z' not in get_msim_image0(msim).dims:
             msim = make_msims_3d([msim], z_scale=self._msim_z_scale, positions=[position])[0]
 
         levels, dim_order, translation = msim_native_levels(msim)

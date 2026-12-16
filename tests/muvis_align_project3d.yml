@@ -41,7 +41,7 @@ registration:
   reg_preview_image2: X01_Y00
   preview_registration: false
 fusion:
-  method: average
+  method: simple_average_fusion
   spacing: mean
   block_size: ''
   ome_version: '0.5'

@@ -10,6 +10,7 @@ import dask.threaded
 import multiview_stitcher.metrics
 import networkx as nx
 from multiview_stitcher import mv_graph
+from multiview_stitcher.transformation import transform_pts
 import numpy as np
 from skimage.metrics import structural_similarity, normalized_mutual_information, mean_squared_error
 from sklearn.metrics import euclidean_distances
@@ -19,7 +20,7 @@ from xarray import DataArray
 from muvis_align.constants import (default_pair_worker_tasks, default_pair_workers, default_quality_key,
                                    default_transform_key)
 from muvis_align.image.util import image_reshape, get_msim_transform_keys
-from muvis_align.util import (apply_transform, picklable, progress_phase, release_memory, result_unless_cancelled,
+from muvis_align.util import (picklable, progress_phase, release_memory, result_unless_cancelled,
                               rolling_map, worker_process_pool)
 
 
@@ -289,17 +290,15 @@ def calc_match_metrics(points1, points2, transform, threshold, lowe_ratio=None):
     metrics = {}
     final_matches = []
     inliers = []
-    transformed_points1 = apply_transform(points1, transform)
     npoints1, npoints2 = len(points1), len(points2)
     npoints = min(npoints1, npoints2)
     if npoints1 == 0 or npoints2 == 0:
         return metrics
-
-    swapped = (npoints1 > npoints2)
+    distance_matrix = euclidean_distances(transform_pts(points1, transform), points2)
+    # rows the smaller list, so each of its points looks for a match among the larger one
+    swapped = npoints1 > npoints2
     if swapped:
-        points1, points2 = points2, points1
-
-    distance_matrix = euclidean_distances(transformed_points1, points2)
+        distance_matrix = distance_matrix.T
     matching_distances = np.diag(distance_matrix)
     if npoints1 == npoints2 and np.mean(matching_distances < threshold) > 0.5:
         # already matching points lists
@@ -327,7 +326,7 @@ def calc_match_metrics(points1, points2, transform, threshold, lowe_ratio=None):
                     # second best match distance
                     distance1 = distance_matrix[i, match[j_index + 1]] if j_index + 1 < len(match) else np.inf
                     matching_distances.append(distance0)    # use all distances to also weigh in the non-matches
-                    final_matches.append((int(i), int(j)))
+                    final_matches.append((int(j), int(i)) if swapped else (int(i), int(j)))
                     if distance0 < threshold and (lowe_ratio is None or distance0 < lowe_ratio * distance1):
                         done.append(j)
                         nmatches += 1

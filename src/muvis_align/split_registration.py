@@ -15,8 +15,8 @@ from multiview_stitcher.registration import compute_pairwise_registrations
 from scipy.ndimage import gaussian_filter
 
 from muvis_align.constants import default_split_binning, default_transform_key, split_grid_margin, split_smoothing
-from muvis_align.image.util import (build_view_adjacency_graph, coarsest_level_within, msim_level_spacings,
-                                    restore_msims_transform, set_msim_affine, snapshot_msims_transform)
+from muvis_align.image.util import (build_view_adjacency_graph,
+                                    restore_msims_transform, snapshot_msims_transform)
 from muvis_align.util import raise_if_cancelled
 
 SPLIT = 'split'
@@ -64,7 +64,7 @@ def within_group_pairs(pairs, groups):
 
 def _level_sim(msim, spacing):
     """The msim's coarsest level no coarser than `spacing` - fusing from it resamples least."""
-    level = coarsest_level_within(msim_level_spacings(msim), {'y': spacing, 'x': spacing})
+    level = msi_utils.get_res_level_from_spacing(msim, {'y': spacing, 'x': spacing}, rtol=1e-6)
     return msi_utils.get_sim_from_msim(msim, scale=f'scale{level}')
 
 
@@ -178,7 +178,7 @@ def register_groups(msims, transforms, groups, base_transform_key, pairwise_reg_
     graph = nx.Graph()
     try:
         for msim, transform in zip(msims, transforms):
-            set_msim_affine(msim, transform, transform_key=STAGE1_KEY, base_transform_key=base_transform_key)
+            msi_utils.set_affine_transform(msim, transform, transform_key=STAGE1_KEY, base_transform_key=base_transform_key)
         grid, tile_size = group_grid(msims, STAGE1_KEY)
         # two groups held at a time: all of them may not fit in memory
         previous, previous_metrics = None, None

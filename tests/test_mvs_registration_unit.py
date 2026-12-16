@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 from muvis_align.constants import default_fusion_memory_pool, default_fusion_workers
 from muvis_align.MVSRegistration import MVSRegistration, RegState
 from muvis_align.image.flatfield import apply_msim_flatfield_model
-from muvis_align.image.util import get_msim_dims, get_msim_image0
+from muvis_align.image.util import get_msim_image0
 from tests.data_builders import DATA_DIR, TIFF_FILES, ZARR_FILES, make_msim, prepared_registration
 
 S000_TILES = [(DATA_DIR / name).as_posix() for name in ZARR_FILES]
@@ -215,7 +215,7 @@ def _flatfield_registration(z_positions):
     registration._msim_output_order, registration._msim_z_scale = 'yx', None
     registration._msim_transforms = [None] * count
     light = (np.random.default_rng(9).random((1, 1, 8, 8)) * 0.3 + 0.6).astype(np.float32)
-    model = flatfield.calc_flatfield_model(get_msim_dims(msims[0]), [0.5], [light])
+    model = flatfield.calc_flatfield_model(get_msim_image0(msims[0]).dims, [0.5], [light])
     model_calls = []
 
     def stub_model(model_msims, quantiles):
@@ -525,7 +525,7 @@ def test_init_data_defers_msim_construction_to_first_msims_read(tmp_path):
 def test_register_overlap_registers_one_cached_overlap_crop_with_each_methods_params(tmp_path):
     """A caller (e.g. a UI preview) caches select_pair_overlap()'s crop and re-runs register_overlap() on it for
     parameter-only changes. The registration itself is stubbed: what is checked is the crop and result handling."""
-    from muvis_align.image.util import affine_from_intrinsic_affine
+    from multiview_stitcher.registration import get_affine_from_intrinsic_affine
 
     reg = prepared_registration(TWO_TILES, tmp_path)
     overlap1, overlap2, sims_pixel_space = reg.select_pair_overlap(reg.register_msims[0], reg.register_msims[1],
@@ -547,7 +547,9 @@ def test_register_overlap_registers_one_cached_overlap_crop_with_each_methods_pa
     for fixed_data, moving_data in registered:
         np.testing.assert_array_equal(fixed_data, registered[0][0])
         np.testing.assert_array_equal(moving_data, registered[0][1])
-    expected = affine_from_intrinsic_affine(matrix, sims_pixel_space, reg.source_transform_key)
+    expected = get_affine_from_intrinsic_affine(matrix, sims_pixel_space[0], sims_pixel_space[1],
+                                                transform_key_fixed=reg.source_transform_key,
+                                                transform_key_moving=reg.source_transform_key)
     for transform, quality, result in results:
         np.testing.assert_array_equal(np.asarray(transform), np.asarray(expected))
         assert quality == 0.75
@@ -1191,6 +1193,22 @@ def test_acquisition_order_follows_the_metadata_times(times, expected):
     reg.sources = [SimpleNamespace(acquisition_time=time) for time in times]
 
     assert reg.acquisition_order() == expected
+
+
+@pytest.mark.parametrize('method, expected', [
+    ('simple_average_fusion', 'simple_average_fusion'), ('max_fusion', 'max_fusion'),
+    # names of projects saved before
+    ('average', 'simple_average_fusion'), ('additive', 'simple_average_fusion'), ('exclusive', 'first_view_fusion'),
+    # none, or not a multiview-stitcher fusion function
+    ('', 'simple_average_fusion'), (None, 'simple_average_fusion'), ('fuse', 'simple_average_fusion'),
+    ('compose', None),
+])
+def test_a_fusion_method_names_multiview_stitchers_function(method, expected):
+    from muvis_align.MVSRegistration import get_fusion_function
+
+    function = get_fusion_function(method)
+
+    assert (function.__name__ if function else None) == expected
 
 
 @pytest.mark.parametrize('method, expected', [('first_view_fusion', [1, 0]), ('exclusive', [1, 0]), ('average', [0, 1])])

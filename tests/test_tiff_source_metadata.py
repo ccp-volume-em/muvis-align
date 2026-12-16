@@ -4,8 +4,7 @@ import numpy as np
 import pytest
 import tifffile
 
-from muvis_align.image.ome_tiff_helper import (extract_ome_image_metadata, extract_ome_translation_from_xml,
-                                               read_tiff_source_metadata)
+from muvis_align.image.ome_tiff_helper import extract_ome_image_metadata, read_tiff_source_metadata
 from muvis_align.image.source_helper import create_image_source
 from muvis_align.image.TiffImageSource import TiffImageSource
 from tests.data_builders import assert_same_metadata, write_tiff_pyramid
@@ -196,12 +195,12 @@ def xml2dict_translation(ome_metadata):
         'two images', 'many images'])
 def test_the_ome_translation_matches_the_xml2dict_implementation(images):
     xml = ome_plane_xml(images)
-    assert extract_ome_translation_from_xml(xml) == xml2dict_translation(xml)
+    assert extract_ome_image_metadata(xml)['position'] == xml2dict_translation(xml)
 
 
 def test_ome_translation_units_are_converted_to_um():
     xml = ome_plane_xml([{'PositionX': 1.5, 'PositionY': 2.5, 'PositionXUnit': 'mm', 'PositionYUnit': 'mm'}])
-    assert extract_ome_translation_from_xml(xml) == pytest.approx({'x': 1500.0, 'y': 2500.0})
+    assert extract_ome_image_metadata(xml)['position'] == pytest.approx({'x': 1500.0, 'y': 2500.0})
 
 
 def test_source_levels_pickle_and_read_the_same_pixels_after(tmp_path):

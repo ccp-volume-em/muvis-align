@@ -55,7 +55,7 @@ register_params = {
 results = reg.register(reg_sims, register_params)
 
 # Fuse registered images
-fusion_params = {'method': 'average'}
+fusion_params = {'method': 'simple_average_fusion'}
 fused_sim = reg.fuse(sims, fusion_params)
 ```
 

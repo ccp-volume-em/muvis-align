@@ -175,6 +175,27 @@ def test_a_native_level_with_the_sources_of_the_level_above_is_averaged_from_it(
     assert coarsest[5, 5] == 10
 
 
+def test_tiles_whose_pixel_sizes_differ_in_the_last_digits_are_averaged_where_they_overlap(tmp_path):
+    import zarr
+    from multiview_stitcher import fusion
+    import muvis_align.fusion_blocks as fusion_blocks
+
+    spacings = [0.5, 0.5000000000001]
+    tiles = [make_msim(np.full((64, 64), value, dtype=np.uint16), scale={'y': spacing, 'x': spacing},
+                       translation={'y': 0.0, 'x': offset}, transform_key='source')
+             for value, spacing, offset in zip((100, 200), spacings, (0.0, 16.0))]
+    level0 = {'origin': {'y': 0.0, 'x': 0.0}, 'spacing': {'y': 0.5, 'x': 0.5}, 'shape': {'y': 64, 'x': 96}}
+    levels = export_levels(spacings, level0, ['y', 'x'])[:1]
+    url = (tmp_path / 'fused.ome.zarr').as_posix()
+
+    fuse_levels_to_ome_zarr(tiles, levels, url, 'source', level0, {'y': 32, 'x': 32},
+                            fusion_func=fusion.simple_average_fusion, ranks=spacings)
+
+    fused = np.asarray(zarr.open_array(os.path.join(url, fusion_blocks.level_paths(1)[0]), mode='r')[:]).squeeze()
+    # x 32-63 is covered by both tiles
+    assert (fused[10, 10], fused[10, 40], fused[10, 80]) == (100, 150, 200)
+
+
 @pytest.mark.parametrize('bounds, side, chunk_side, budget, expected', [
     # ten sources stacked in one corner: a block holding them all must shrink, wherever else is empty
     ([[[0.0, 300.0], [0.0, 300.0]]] * 10, 4096, 4096, 10 * 512 * 512 * 12, 512),

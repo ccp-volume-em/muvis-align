@@ -145,7 +145,7 @@ def test_project_configs_match_the_template(config_data):
     assert isinstance(registration['ransac_iterations'], int)
 
     fusion = config_data['fusion']
-    assert fusion['method'] in ['average', 'max', 'min']
+    assert fusion['method'] in ['simple_average_fusion', 'first_view_fusion', 'compose']
     assert fusion['spacing'] in ['mean', 'min']
     assert isinstance(fusion['block_size'], str)
     assert fusion['ome_version'] in ['0.4', '0.5']
@@ -781,7 +781,8 @@ def test_project_path_handles_existing_and_new_projects(
     ({"tile_size": "2048"}, {"block_size": "2048", "method": ""}),
     ({"tile_size": "2048", "block_size": "1024"}, {"block_size": "1024", "method": ""}),
     ({"method": "exclusive"}, {"block_size": "", "method": "first_view_fusion"}),
-], ids=["old-key", "both-keys", "old-method"])
+    ({"method": "additive"}, {"block_size": "", "method": "simple_average_fusion"}),
+], ids=["old-key", "both-keys", "old-method", "old-additive"])
 def test_project_path_reads_old_fusion_settings_by_their_current_names(bare_interface, tmp_path, caplog, saved, expected):
     path = tmp_path / "project.yml"
     path.write_text(yaml.safe_dump({"fusion": saved}))

@@ -7,7 +7,7 @@ from multiview_stitcher import msi_utils, param_utils
 from muvis_align.image.util import (_adapt_transform_to_image_dims, copy_transforms_to_msims,
                                     draw_keypoints_matches_napari, gaussian_filter_sim, get_msim_transform_keys,
                                     get_overlap_images, grid_point_pairs, make_msims_3d, NoOverlapError,
-                                    preview_point_pairs, restore_msims_transform, set_msim_affine, snapshot_msims_transform,
+                                    preview_point_pairs, restore_msims_transform, snapshot_msims_transform,
                                     widen_xaffine_to_3d, widened_affine_matrix)
 from muvis_align.util import create_transform
 from tests.data_builders import make_msim, make_sim
@@ -196,19 +196,6 @@ def test_a_transform_only_preview_puts_its_grid_on_the_shown_fixed_pixels():
     assert (fixed_points >= 0).all() and (fixed_points < shown_fixed.shape).all()
     # 20 blank columns cropped from the fixed image, none from the moving one
     np.testing.assert_allclose(moving_points, fixed_points + [0.0, 23.0])
-
-
-@pytest.mark.parametrize('base_transform_key', [None, 'source_metadata'])
-def test_setting_a_msim_affine_matches_multiview_stitchers(base_transform_key):
-    matrix = np.array([[0.9, -0.1, 5.0], [0.1, 0.9, -3.0], [0.0, 0.0, 1.0]])
-    transform = param_utils.affine_to_xaffine(matrix, t_coords=[0])
-    expected, msim = pyramid_msim(), pyramid_msim()
-    msi_utils.set_affine_transform(expected, transform, transform_key='registered', base_transform_key=base_transform_key)
-
-    set_msim_affine(msim, transform, transform_key='registered', base_transform_key=base_transform_key)
-
-    for scale_key in msi_utils.get_sorted_scale_keys(expected):
-        xr.testing.assert_identical(msim[scale_key].to_dataset(), expected[scale_key].to_dataset())
 
 
 def test_a_2d_transform_copied_onto_3d_msims_is_widened_as_before():

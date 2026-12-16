@@ -6,7 +6,7 @@ import pytest
 import xarray as xr
 from multiview_stitcher import msi_utils, param_utils
 
-from muvis_align.metrics import _pair_metrics_compute, calc_pair_metrics, quality_to_scalar
+from muvis_align.metrics import _pair_metrics_compute, calc_match_metrics, calc_pair_metrics, quality_to_scalar
 from tests.data_builders import DATA_DIR, ZARR_FILES, prepared_registration
 
 
@@ -199,3 +199,18 @@ def test_metrics_set_on_a_worker_leave_the_main_threads_computes_on_dasks_defaul
         release.set()
         worker.join()
     assert len(started) == 1
+
+
+@pytest.mark.parametrize('points1, points2, expected', [
+    # more points in points1: matched from points2's side, reported as (points1, points2) indices
+    ([[0, 0], [10, 0], [0, 10]], [[11, 2], [1, 2]], [(1, 0), (0, 1)]),
+    ([[0, 0], [10, 0]], [[1, 2], [11, 2], [50, 50]], [(0, 0), (1, 1)]),
+], ids=['more-in-points1', 'more-in-points2'])
+def test_match_metrics_pair_each_transformed_point_with_its_counterpart(points1, points2, expected):
+    shift = param_utils.affine_from_translation([1, 2])
+
+    metrics = calc_match_metrics(np.array(points1, float), np.array(points2, float), shift, threshold=0.5)
+
+    assert metrics['matches'] == expected
+    assert metrics['inliers'] == [True, True]
+    assert (metrics['nmatches'], metrics['match_rate'], metrics['distance']) == (2, 1.0, 0.0)

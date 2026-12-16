@@ -1,8 +1,8 @@
 import numpy as np
+from multiview_stitcher import param_utils
 
 from muvis_align.image.util import get_properties_from_transform
-from muvis_align.util import create_transform, get_translation_from_transform, get_rotation_from_transform, \
-    get_scale_from_transform
+from muvis_align.util import create_transform, get_rotation_from_transform, get_scale_from_transform
 
 
 def transforms_test1():
@@ -35,7 +35,7 @@ def transforms_test2():
 
 def print_transform(matrix):
     print(matrix)
-    translation = get_translation_from_transform(matrix)
+    translation = param_utils.translation_from_affine(np.asarray(matrix))
     rotation = get_rotation_from_transform(matrix)
     scale = get_scale_from_transform(matrix)
     print('t', translation, 'r', rotation, 's', scale)

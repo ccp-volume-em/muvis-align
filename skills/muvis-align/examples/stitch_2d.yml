@@ -12,5 +12,5 @@ registration:
   pairing: orthogonal
   max_keypoints: 5000
 fusion:
-  method: average
+  method: simple_average_fusion
   format: ome.zarr                       # or ome.tiff

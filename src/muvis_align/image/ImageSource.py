@@ -15,7 +15,6 @@ from muvis_align.util import (find_all_numbers, split_numeric_dict, eval_context
 
 
 class ImageSource:
-    default_physical_unit = 'µm'
 
     def __init__(self, filename, source_metadata=None, file_label=None, index=None,
                  transform_key=default_transform_key):

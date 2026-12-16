@@ -11,7 +11,6 @@ from skimage.measure import ransac
 from skimage.transform import AffineTransform, EuclideanTransform
 from spatial_image import SpatialImage
 
-from muvis_align.image.ome_tiff_helper import save_tiff
 from muvis_align.image.util import *
 from muvis_align.registration_methods.RegistrationMethod import RegistrationMethod
 
@@ -89,12 +88,6 @@ class RegistrationMethodSkFeatures(RegistrationMethod):
         if len(points) < self.nkeypoints / 100:
             # TODO: if #points is too low: alternative feature detection?
             logging.warning(f'Feature extraction: Low number of features: {len(points)}')
-
-        #inliers = filter_edge_points(points, np.flip(data0.shape[:2]))
-        #points = points[inliers]
-        #desc = desc[inliers]
-
-        #show_image(draw_keypoints(data, np.flip(self.feature_model.keypoints, axis=-1)))
 
         return points, desc, data
 
@@ -190,11 +183,6 @@ class RegistrationMethodSkFeatures(RegistrationMethod):
         if self.debug:
             print(f'#keypoints: {len(fixed_desc)},{len(moving_desc)}'
                   f' #matches: {len(matches)} #inliers: {np.sum(inliers):.0f} quality: {quality:.3f}')
-
-            #output_filename = 'matches_' + datetime.now().strftime('%Y%m%d_%H%M%S_%f')[:-3]
-            #save_tiff(output_filename + '_f.tiff', fixed_data.astype(self.source_type))
-            #save_tiff(output_filename + '_m.tiff', moving_data.astype(self.source_type))
-
 
             draw_keypoints_matches(fixed_data2, fixed_points,
                                    moving_data2, moving_points,
