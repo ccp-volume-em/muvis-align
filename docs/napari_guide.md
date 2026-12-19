@@ -207,7 +207,7 @@ metrics are high (ncc 0.77, ssim 0.78).
 ![A well aligned pair](images/napari/pair_good.png)
 
 The same pair, moved slightly to the right: the overlap shows colour fringes, and the
-metrics drop (ncc 0.16, ssim 0.45).
+metrics drop (ncc 0.22, ssim 0.51).
 
 ![A poorly aligned pair](images/napari/pair_poor.png)
 
@@ -221,10 +221,12 @@ again to store it.
 
 | Parameter | Description |
 |-----------|-------------|
-| Method | How overlapping sources combine: **Average**, **First view** (each pixel from the earliest acquired source covering it), **Additive** or **Compose** (no fusion: each source unresampled in an OME-Zarr 0.6 scene, at its registered and its source position; always 0.6, whatever OME version is set) |
+| Method | How overlapping sources combine: **Average**, **First view** (each pixel from the earliest acquired source covering it) or **Compose** (no fusion: each source unresampled in an OME-Zarr 0.6 scene, at its registered and its source position; always 0.6, whatever OME version is set) |
 | Spacing | Output pixel size: **Native** (each level at the sources' own pixel sizes, never upsampled), **Mean**, **Min** (highest resolution) or **Max** (lowest resolution) |
 | Block size | Block size of the output: its OME-Zarr chunks, which are also the blocks fusion works in, or its TIFF tiles. Automatic (4096) is fastest; a smaller size makes smaller files to view but costs fusion time. See [Block size](pipeline.md#block-size) |
+| Output format | **OME-Zarr** or **OME-TIFF**; a TIFF is fused as an OME-Zarr first and then converted. **Compose** needs OME-Zarr |
 | OME version | OME-Zarr version to write: **0.4**, **0.5** or **0.6** |
+| License | The output's licence, recorded in its RO-Crate: **CC BY 4.0** by default, or another Creative Commons or Open Data Commons licence |
 
 The buttons:
 
