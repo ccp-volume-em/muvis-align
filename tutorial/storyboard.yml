@@ -3,8 +3,15 @@
 # it is explained, showing its tooltip), click (a widget), click_view (a world position (y, x) in the view), scroll_view (drag a world position to
 # the middle of the view, then mouse-wheel notches there, positive zooms in), layer_tool (napari's tool for the selected layer, e.g. transform), drag_layer (drag the selected layer from a world position by y, x), hide_shapes, then say.
 # Widgets are named <tab>.<setting> as in the project file; buttons are <tab>.<tab>_process or the button's setting.
-# {project} is the tutorial's project file, made from tests/muvis_align_project.yml on the repository's data/S000.
+# {project} is the tutorial's project file, made from tests/muvis_align_project.yml on a copy of the repository's data/S000.
 voice: en_GB-cori-high
+# the opening card, before the first part: seconds it holds, then seconds it fades into the first part
+title:
+  logo: docs/images/muvis-align-logo.png
+  heading: muvis-align
+  subheading: Registering and fusing images in napari
+  hold: 3.5
+  fade: 1.5
 # the recorded window, title bar included: Full HD
 window: [1920, 1080]
 # seconds of silence: between sentences, after each step, before each new tab (on top of the step's), and how long
@@ -17,8 +24,10 @@ answers:
 # the voice's spelling of words it would otherwise say wrongly; the subtitles keep the text as written.
 # [[ ]] holds raw phonemes (IPA, as espeak writes them), with the stress mark before the stressed syllable
 pronounce:
-  muvis-align: mew-vis align
+  muvis-align: movies align
   OME-Zarr: oh em ee zar
+  # before napari, which would otherwise take the word and leave the 's to be read as a letter
+  napari's: '[[ nəpˈɑːɹiz ]]'
   napari: '[[ nəpˈɑːɹi ]]'
 steps:
   - tab: project

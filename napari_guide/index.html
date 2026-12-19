@@ -1135,7 +1135,7 @@ that one pair while you move it, coloured from red (poor) to green (good).</p>
 metrics are high (ncc 0.77, ssim 0.78).</p>
 <p><img alt="A well aligned pair" src="../images/napari/pair_good.png" /></p>
 <p>The same pair, moved slightly to the right: the overlap shows colour fringes, and the
-metrics drop (ncc 0.16, ssim 0.45).</p>
+metrics drop (ncc 0.22, ssim 0.51).</p>
 <p><img alt="A poorly aligned pair" src="../images/napari/pair_poor.png" /></p>
 <p>Move the selected layer with the transform tool (press <code>2</code> in the view) until the overlap
 is grey and the metrics are as high as they go, then press <strong>Modify pair registration</strong>
@@ -1152,7 +1152,7 @@ again to store it.</p>
 <tbody>
 <tr>
 <td>Method</td>
-<td>How overlapping sources combine: <strong>Average</strong>, <strong>First view</strong> (each pixel from the earliest acquired source covering it), <strong>Additive</strong> or <strong>Compose</strong> (no fusion: each source unresampled in an OME-Zarr 0.6 scene, at its registered and its source position; always 0.6, whatever OME version is set)</td>
+<td>How overlapping sources combine: <strong>Average</strong>, <strong>First view</strong> (each pixel from the earliest acquired source covering it) or <strong>Compose</strong> (no fusion: each source unresampled in an OME-Zarr 0.6 scene, at its registered and its source position; always 0.6, whatever OME version is set)</td>
 </tr>
 <tr>
 <td>Spacing</td>
@@ -1163,8 +1163,16 @@ again to store it.</p>
 <td>Block size of the output: its OME-Zarr chunks, which are also the blocks fusion works in, or its TIFF tiles. Automatic (4096) is fastest; a smaller size makes smaller files to view but costs fusion time. See <a href="../pipeline/#block-size">Block size</a></td>
 </tr>
 <tr>
+<td>Output format</td>
+<td><strong>OME-Zarr</strong> or <strong>OME-TIFF</strong>; a TIFF is fused as an OME-Zarr first and then converted. <strong>Compose</strong> needs OME-Zarr</td>
+</tr>
+<tr>
 <td>OME version</td>
 <td>OME-Zarr version to write: <strong>0.4</strong>, <strong>0.5</strong> or <strong>0.6</strong></td>
+</tr>
+<tr>
+<td>License</td>
+<td>The output's licence, recorded in its RO-Crate: <strong>CC BY 4.0</strong> by default, or another Creative Commons or Open Data Commons licence</td>
 </tr>
 </tbody>
 </table>
