@@ -39,7 +39,10 @@ def test_write_ro_crates_passes_the_run_to_fair_metadata_integration(tmp_path, m
     monkeypatch.setattr(registration_module, 'create_ro_crate',
                         lambda *args, **kwargs: calls.setdefault('run', []).append((args, kwargs)))
     reg, output_dir = make_registration(tmp_path, metrics={'ncc': 0.75})
-    params = {'registration': {'method': 'orb'},
+    (output_dir / 'residuals.csv').write_text('label1,label2,filename1,filename2,residual\n'
+                                              'a,b,a.tif,b.tif,0.5\nb,c,b.tif,c.tif,1.5\nc,d,c.tif,d.tif,nan\n')
+    params = {'registration': {'method': 'orb', 'transform_type': 'rigid',
+                               'groupwise_resolution_method': 'robust_linear'},
               'fusion': {'license': 'https://spdx.org/licenses/CC0-1.0'}}
 
     reg.write_ro_crates(['registered.ome.zarr', 'registered.ome.tiff'], params)
@@ -52,11 +55,19 @@ def test_write_ro_crates_passes_the_run_to_fair_metadata_integration(tmp_path, m
     assert zarr_kwargs['source_paths'] == [sources]
     assert zarr_kwargs['acquisition_metadata'] == [{'index': 0}, {'index': 2}]
     assert zarr_kwargs['measurements'] == {'ncc': {
-        'value': 0.75, 'description': 'Registration ncc, over the overlaps of all registered pairs'}}
+        'value': 0.75, 'description': 'Registration ncc, over the overlaps of all registered pairs',
+        'unit': 'dimensionless', 'unit_code': 'http://purl.obolibrary.org/obo/UO_0000186'}}
     assert zarr_kwargs['description'] == 'OME-Zarr image fused by muvis-align from 3 sources'
     derivation = zarr_kwargs['derivation']
     assert derivation['name'] == 'Fusion to OME-Zarr'
     assert derivation['software']['name'] == 'muvis-align' and derivation['software']['url'] == MUVIS_ALIGN_URL
+    assert zarr_kwargs['correlation'] == {
+        'name': 'Registration', 'images': {'sources': sources}, 'software': derivation['software'],
+        'transform': reg.output + 'mappings.json',
+        'method': 'orb pair registration, rigid, robust_linear global resolution',
+        'error': {'name': 'mean residual', 'value': 1.0, 'unit': 'µm',
+                  'unit_code': 'http://purl.obolibrary.org/obo/UO_0000017',
+                  'description': 'Mean RMS distance of the registered pairs from the global solution'}}
 
     [(run_args, run_kwargs)] = calls['run']
     dest, template_path, input_paths, result_paths = run_args
@@ -64,7 +75,7 @@ def test_write_ro_crates_passes_the_run_to_fair_metadata_integration(tmp_path, m
     assert template_path.endswith('project_template.yaml')
     assert input_paths == [sources]
     assert result_paths == [reg.output + 'registered.ome.zarr', reg.output + 'registered.ome.tiff',
-                            reg.output + 'mappings.json']
+                            reg.output + 'mappings.json', reg.output + 'residuals.csv']
     assert run_kwargs['parameters'] is params
     assert run_kwargs['name'] == 'muvis-align run: output'
     assert run_kwargs['end_time'] == derivation['end_time']
@@ -91,6 +102,7 @@ def test_project_parameters_fit_the_template(tmp_path):
     with open(os.path.join(os.path.dirname(__file__), 'muvis_align_project.yml'), encoding='utf-8') as file:
         params = yaml.safe_load(file)
 
+    (output_dir / 'residuals.csv').write_text('label1,label2,filename1,filename2,residual\na,b,a.tif,b.tif,0.5\n')
     with warnings.catch_warnings():
         warnings.simplefilter('error')
         reg.write_ro_crates(['registered.ome.zarr'], params)
@@ -106,4 +118,7 @@ def test_project_parameters_fit_the_template(tmp_path):
     assert graph[sources_id]['name'] == 'Source images'
     assert graph[sources_id]['localPath'] == Path(os.path.relpath(tmp_path, output_dir)).as_posix()
     assert graph['source-images.csv']['about'] == {'@id': sources_id}
-    assert (output_dir / 'registered.ome.zarr' / 'ro-crate-metadata.json').exists()
+    with open(output_dir / 'registered.ome.zarr' / 'ro-crate-metadata.json', encoding='utf-8') as file:
+        store_graph = {entity['@id']: entity for entity in json.load(file)['@graph']}
+    assert store_graph['#correlation']['@type'] == 'CreateAction'
+    assert store_graph['#correlation-error']['unitCode'] == 'http://purl.obolibrary.org/obo/UO_0000017'

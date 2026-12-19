@@ -617,11 +617,14 @@ class MVSRegistration:
         except importlib.metadata.PackageNotFoundError:
             software_version = None
         software = {'name': 'muvis-align', 'url': MUVIS_ALIGN_URL, 'version': software_version}
+        # ncc, ssim, onmi and the pair quality are all scores without a unit
         measurements = {name: {'value': value, 'description': f'Registration {name}, over the overlaps of all '
-                                                              f'registered pairs'}
+                                                              f'registered pairs',
+                               'unit': 'dimensionless', 'unit_code': dimensionless_unit_code}
                         for name, value in self.summary_metrics().items()}
         sources = {'name': 'Source images', 'paths': self.filenames, 'list_file': 'source-images.csv',
                    'description': f'The {len(self.filenames)} source images registered by muvis-align'}
+        correlation = self.registration_correlation(params.get('registration', {}), sources, software)
         # empty: fair-metadata-integration's default
         license = params.get('fusion', {}).get('license') or None
         for filename in image_filenames:
@@ -634,7 +637,7 @@ class MVSRegistration:
                                                  f'sources',
                                      derivation={'name': 'Fusion to OME-Zarr', 'software': software,
                                                  'end_time': end_time},
-                                     license=license)
+                                     correlation=correlation, license=license)
         result_paths = [self.output + filename for filename in image_filenames] + sorted(self.saved_progress_paths())
         template = importlib.resources.files('muvis_align').joinpath(NAPARI_PROJECT_TEMPLATE)
         with importlib.resources.as_file(template) as template_path:
@@ -644,6 +647,32 @@ class MVSRegistration:
                                         f'muvis-align, with its settings and results',
                             run_name='muvis-align run', start_time=self.start_time, end_time=end_time,
                             software=software, license=license)
+
+    def registration_correlation(self, reg_params, sources, software):
+        """The registration as REMBI's image correlation step for a crate: its method, the saved transforms and the
+        mean residual of the global solution; None without a saved registration."""
+        mappings_path = self.output + default_mappings_name
+        if not os.path.exists(mappings_path):
+            return None
+        method_parts = [f"{reg_params['method']} pair registration" if reg_params.get('method') else None,
+                        reg_params.get('transform_type'),
+                        f"{reg_params['groupwise_resolution_method']} global resolution"
+                        if reg_params.get('groupwise_resolution_method') else None]
+        correlation = {'name': 'Registration', 'images': {'sources': sources}, 'software': software,
+                       'transform': mappings_path}
+        method = ', '.join(part for part in method_parts if part)
+        if method:
+            correlation['method'] = method
+        residuals_path = self.output + residuals_name
+        rows = import_csv(residuals_path) if os.path.exists(residuals_path) else []
+        values = [float(row['residual']) for row in rows if row.get('residual')]
+        residuals = [value for value in values if np.isfinite(value)]
+        if residuals:
+            correlation['error'] = {'name': 'mean residual', 'value': float(np.mean(residuals)), 'unit': 'µm',
+                                    'unit_code': spatial_unit_code,
+                                    'description': 'Mean RMS distance of the registered pairs from the global '
+                                                   'solution'}
+        return correlation
 
     def middle_section_indices(self):
         """The files of the middle section, by section number (a label as S000 or SBEMimage's s00538), else by folder;

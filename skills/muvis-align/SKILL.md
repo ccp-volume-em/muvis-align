@@ -121,6 +121,7 @@ The output folder holds, next to the image:
 - `mappings.json`/`.csv` - the final transform per source; `parameters.yaml` + `ro-crate-metadata.json` -
   every setting used, for reproducing the run; `source-images.csv` lists the sources. The crate (RO-Crate 1.3)
   records `fusion.license`, a licence URL: CC BY 4.0 by default, or another Creative Commons / Open Data Commons
-  licence from the plugin's dropdown.
+  licence from the plugin's dropdown. The crate inside a fused OME-Zarr also records the registration (method,
+  `mappings.json`, mean residual in µm) as REMBI image correlation.
 - The log (`log/muvis-align.log`; `run.py --verbose` echoes it to the console) reports a skipped run, file
   counts and errors. `Pipeline.run()` returning False means the run raised.

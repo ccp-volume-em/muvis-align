@@ -222,8 +222,10 @@ The run crate in the output folder links the project template (the Bilayers work
 values (`parameters.yaml`, nested by section as the template is), the source images and the results. The source
 images are one `Dataset`, named "Source images", whose files are listed in `source-images.csv` in the crate. The crate
 in an OME-Zarr records where the image came from: the source images it is based on, their acquisition
-(instrument and times, from the first and last source's metadata), the fusion by muvis-align, and the
-registration metrics. A `fame.json` or `seek.json` (the ISA record of the data, e.g. in FAME) in the folder of the
+(instrument and times, from the first and last source's metadata), the fusion by muvis-align, the
+registration metrics (scores, in the Units of Measurement Ontology's dimensionless unit), and the registration as
+REMBI's image correlation: its method, `mappings.json` as the transform found, and the mean residual of the global
+solution in µm as its error. A `fame.json` or `seek.json` (the ISA record of the data, e.g. in FAME) in the folder of the
 source images is packaged in both crates as it is; with tiles in subfolders, it goes in each of them.
 
 Source: [`MVSRegistration.write_ro_crates`](https://github.com/ccp-volume-em/muvis-align/blob/main/src/muvis_align/MVSRegistration.py)
@@ -235,7 +237,8 @@ sources = {'name': 'Source images', 'paths': self.filenames, 'list_file': 'sourc
 create_zarr_ro_crate(self.output + filename, source_paths=[sources],
                      acquisition_metadata=acquisition_metadata, measurements=measurements,
                      description=f'OME-Zarr image fused by muvis-align from {len(self.filenames)} sources',
-                     derivation={'name': 'Fusion to OME-Zarr', 'software': software, 'end_time': end_time})
+                     derivation={'name': 'Fusion to OME-Zarr', 'software': software, 'end_time': end_time},
+                     correlation=self.registration_correlation(params.get('registration', {}), sources, software))
 ...
 create_ro_crate(output_dir, str(template_path), [sources], result_paths, parameters=params,
                 name=f'muvis-align run: {get_filetitle(os.path.normpath(output_dir))}',

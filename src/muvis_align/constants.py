@@ -7,6 +7,9 @@ from muvis_align.zarr_compat import apply_windows_atomic_write_retry
 zarr_extension = '.ome.zarr'
 # every position and pixel size is converted to this on reading; napari's layers are given it to show
 spatial_unit = 'micrometer'
+# Units of Measurement Ontology IRIs, for the units in the RO-Crates
+spatial_unit_code = 'http://purl.obolibrary.org/obo/UO_0000017'
+dimensionless_unit_code = 'http://purl.obolibrary.org/obo/UO_0000186'
 tiff_extension = '.ome.tiff'
 # an OME-TIFF is fused as an OME-Zarr of this name first, removed once converted
 fusion_temp_suffix = '.tmp'
