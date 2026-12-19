@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../images/muvis-align-logo32.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../assets/_mkdocstrings.css">
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -711,8 +711,10 @@ Bilayers schemas are represented as a <a href="https://docs.pydantic.dev/">Pydan
 values (<code>parameters.yaml</code>, nested by section as the template is), the source images and the results. The source
 images are one <code>Dataset</code>, named "Source images", whose files are listed in <code>source-images.csv</code> in the crate. The crate
 in an OME-Zarr records where the image came from: the source images it is based on, their acquisition
-(instrument and times, from the first and last source's metadata), the fusion by muvis-align, and the
-registration metrics. A <code>fame.json</code> or <code>seek.json</code> (the ISA record of the data, e.g. in FAME) in the folder of the
+(instrument and times, from the first and last source's metadata), the fusion by muvis-align, the
+registration metrics (scores, in the Units of Measurement Ontology's dimensionless unit), and the registration as
+REMBI's image correlation: its method, <code>mappings.json</code> as the transform found, and the mean residual of the global
+solution in µm as its error. A <code>fame.json</code> or <code>seek.json</code> (the ISA record of the data, e.g. in FAME) in the folder of the
 source images is packaged in both crates as it is; with tiles in subfolders, it goes in each of them.</p>
 <p>Source: <a href="https://github.com/ccp-volume-em/muvis-align/blob/main/src/muvis_align/MVSRegistration.py"><code>MVSRegistration.write_ro_crates</code></a></p>
 <div class="highlight"><pre><span></span><code><span class="n">sources</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'Source images'</span><span class="p">,</span> <span class="s1">'paths'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">filenames</span><span class="p">,</span> <span class="s1">'list_file'</span><span class="p">:</span> <span class="s1">'source-images.csv'</span><span class="p">,</span>
@@ -721,7 +723,8 @@ source images is packaged in both crates as it is; with tiles in subfolders, it 
 <span class="n">create_zarr_ro_crate</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">output</span> <span class="o">+</span> <span class="n">filename</span><span class="p">,</span> <span class="n">source_paths</span><span class="o">=</span><span class="p">[</span><span class="n">sources</span><span class="p">],</span>
                      <span class="n">acquisition_metadata</span><span class="o">=</span><span class="n">acquisition_metadata</span><span class="p">,</span> <span class="n">measurements</span><span class="o">=</span><span class="n">measurements</span><span class="p">,</span>
                      <span class="n">description</span><span class="o">=</span><span class="sa">f</span><span class="s1">'OME-Zarr image fused by muvis-align from </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">filenames</span><span class="p">)</span><span class="si">}</span><span class="s1"> sources'</span><span class="p">,</span>
-                     <span class="n">derivation</span><span class="o">=</span><span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'Fusion to OME-Zarr'</span><span class="p">,</span> <span class="s1">'software'</span><span class="p">:</span> <span class="n">software</span><span class="p">,</span> <span class="s1">'end_time'</span><span class="p">:</span> <span class="n">end_time</span><span class="p">})</span>
+                     <span class="n">derivation</span><span class="o">=</span><span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'Fusion to OME-Zarr'</span><span class="p">,</span> <span class="s1">'software'</span><span class="p">:</span> <span class="n">software</span><span class="p">,</span> <span class="s1">'end_time'</span><span class="p">:</span> <span class="n">end_time</span><span class="p">},</span>
+                     <span class="n">correlation</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">registration_correlation</span><span class="p">(</span><span class="n">params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'registration'</span><span class="p">,</span> <span class="p">{}),</span> <span class="n">sources</span><span class="p">,</span> <span class="n">software</span><span class="p">))</span>
 <span class="o">...</span>
 <span class="n">create_ro_crate</span><span class="p">(</span><span class="n">output_dir</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">template_path</span><span class="p">),</span> <span class="p">[</span><span class="n">sources</span><span class="p">],</span> <span class="n">result_paths</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
                 <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s1">'muvis-align run: </span><span class="si">{</span><span class="n">get_filetitle</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">output_dir</span><span class="p">))</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span>
