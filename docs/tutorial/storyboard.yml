@@ -17,8 +17,10 @@ answers:
 # the voice's spelling of words it would otherwise say wrongly; the subtitles keep the text as written.
 # [[ ]] holds raw phonemes (IPA, as espeak writes them), with the stress mark before the stressed syllable
 pronounce:
-  muvis-align: mew-vis align
+  muvis-align: movies align
   OME-Zarr: oh em ee zar
+  # before napari, which would otherwise take the word and leave the 's to be read as a letter
+  napari's: '[[ nəpˈɑːɹiz ]]'
   napari: '[[ nəpˈɑːɹi ]]'
 steps:
   - tab: project
