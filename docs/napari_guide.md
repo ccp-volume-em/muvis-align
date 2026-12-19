@@ -233,7 +233,8 @@ The buttons:
 - **Process** exports the full-resolution fusion to the output folder, as `registered`
   (or `merged`). It first asks to confirm, with an estimate of the output size, and runs
   any registration still missing. It also writes an RO-Crate inside the OME-Zarr describing
-  the acquisition, and updates the one in the output folder.
+  the acquisition and the registration (method, transforms, mean residual), and updates the
+  one in the output folder.
 
 ## The registered result
 
