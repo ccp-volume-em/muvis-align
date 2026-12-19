@@ -1175,7 +1175,8 @@ again to store it.</p>
 <li><strong>Process</strong> exports the full-resolution fusion to the output folder, as <code>registered</code>
   (or <code>merged</code>). It first asks to confirm, with an estimate of the output size, and runs
   any registration still missing. It also writes an RO-Crate inside the OME-Zarr describing
-  the acquisition, and updates the one in the output folder.</li>
+  the acquisition and the registration (method, transforms, mean residual), and updates the
+  one in the output folder.</li>
 </ul>
 <h2 id="the-registered-result">The registered result</h2>
 <p>After <strong>Process</strong> on the registration tab, the sources sit at their registered positions. Each
