@@ -4,7 +4,7 @@
 
 Speaks each step's narration with Piper, drives the plugin through the steps while ffmpeg records the window, then
 lays each clip at its step's start and writes build/tutorial.mp4 and build/tutorial.srt. Each tab is a part, recorded
-to build/parts/ and joined: only a part whose steps (or pauses, voice) changed is recorded again, or only those named
+to build/parts/ and joined behind the storyboard's title card: only a part whose steps (or pauses, voice) changed is recorded again, or only those named
 with --parts, after replaying the steps before it without waiting. --check only checks that every tab and widget the
 storyboard names exists, without recording. Needs: pip install piper-tts imageio-ffmpeg
 (Piper is GPL: a tool for making the video, not a muvis-align dependency).
@@ -344,13 +344,58 @@ def is_current(part):
         return yaml.safe_load(file)['hash'] == part['hash']
 
 
-def join_parts(parts, output_path, subtitles_path):
-    """The parts' videos one after another, and their subtitles moved to where each part starts."""
+def make_title(title, first_video, output_path, size):
+    """The title card: the logo and title on white, held, then fading into the first part's opening frame."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    def font(name, font_size):
+        # Segoe UI on Windows, the plugin's own font there; Pillow's font elsewhere
+        try:
+            return ImageFont.truetype(name, font_size)
+        except OSError:
+            return ImageFont.load_default(font_size)
+
+    width, height = size
+    card = Image.new('RGB', (width, height), 'white')
+    logo = Image.open(os.path.join(REPO_DIR, title['logo'])).convert('RGBA')
+    logo_height = height * 2 // 5
+    logo = logo.resize((logo.width * logo_height // logo.height, logo_height), Image.LANCZOS)
+    logo_top = height // 7
+    card.paste(logo, ((width - logo.width) // 2, logo_top), logo)
+    draw = ImageDraw.Draw(card)
+    heading_top = logo_top + logo_height + height // 20
+    draw.text((width // 2, heading_top), title['heading'], fill='#1a2a4a', anchor='mt',
+              font=font('segoeuib.ttf', height // 11))
+    draw.text((width // 2, heading_top + height // 8), title['subheading'], fill='#55607a', anchor='mt',
+              font=font('segoeui.ttf', height // 26))
+    card_path = os.path.join(PARTS_DIR, 'title.png')
+    card.save(card_path)
+    first_frame_path = os.path.join(PARTS_DIR, 'title_next.png')
+    subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', first_video, '-frames:v', '1', first_frame_path],
+                   check=True)
+    hold, fade = title['hold'], title['fade']
+    # encoded as the parts are (15 fps, mono 22050 Hz audio, the same time base), so the join can copy them all
+    subprocess.run([FFMPEG, '-y', '-loglevel', 'error',
+                    '-loop', '1', '-framerate', '15', '-t', str(hold + fade), '-i', card_path,
+                    '-loop', '1', '-framerate', '15', '-t', str(fade), '-i', first_frame_path,
+                    '-f', 'lavfi', '-t', str(hold + fade), '-i', 'anullsrc=r=22050:cl=mono',
+                    '-filter_complex', f'[0:v][1:v]xfade=transition=fade:duration={fade}:offset={hold},'
+                                       'format=yuv420p[video]',
+                    '-map', '[video]', '-map', '2:a', '-c:v', 'libx264', '-crf', '26', '-c:a', 'aac', '-b:a', '128k',
+                    '-video_track_timescale', '15360', output_path], check=True)
+
+
+def join_parts(parts, output_path, subtitles_path, title, size):
+    """The title card then the parts' videos one after another, and their subtitles moved to where each part
+    starts."""
+    title_path = os.path.join(PARTS_DIR, '00_title.mp4')
+    make_title(title, parts[0]['video'], title_path, size)
     list_path = os.path.join(PARTS_DIR, 'parts.txt')
     with open(list_path, 'w', encoding='utf-8') as file:
-        file.writelines(f"file '{os.path.basename(part['video'])}'\n" for part in parts)
+        file.writelines(f"file '{os.path.basename(video)}'\n"
+                        for video in [title_path] + [part['video'] for part in parts])
     steps = []
-    offset = 0
+    offset = video_duration(title_path)
     for part in parts:
         with open(part['info'], encoding='utf-8') as file:
             info = yaml.safe_load(file)
@@ -394,7 +439,8 @@ def main():
     os.makedirs(PARTS_DIR, exist_ok=True)
     if not args.check:
         if not to_record:
-            join_parts(parts, os.path.join(BUILD_DIR, 'tutorial.mp4'), os.path.join(BUILD_DIR, 'tutorial.srt'))
+            join_parts(parts, os.path.join(BUILD_DIR, 'tutorial.mp4'), os.path.join(BUILD_DIR, 'tutorial.srt'),
+                       storyboard['title'], storyboard['window'])
             logging.info('tutorial: every part is current; joined them')
             return
         logging.info(f'tutorial: recording {[part["name"] for part in to_record]}')
@@ -480,7 +526,8 @@ def main():
             logging.info(f'tutorial: recorded {[part["name"] for part in to_record]}; not joined, missing {missing}')
         else:
             output_path = os.path.join(BUILD_DIR, 'tutorial.mp4')
-            join_parts(parts, output_path, os.path.join(BUILD_DIR, 'tutorial.srt'))
+            join_parts(parts, output_path, os.path.join(BUILD_DIR, 'tutorial.srt'), storyboard['title'],
+                       storyboard['window'])
             logging.info(f'tutorial: wrote {output_path}')
     end_process()
 

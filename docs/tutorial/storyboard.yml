@@ -5,6 +5,13 @@
 # Widgets are named <tab>.<setting> as in the project file; buttons are <tab>.<tab>_process or the button's setting.
 # {project} is the tutorial's project file, made from tests/muvis_align_project.yml on the repository's data/S000.
 voice: en_GB-cori-high
+# the opening card, before the first part: seconds it holds, then seconds it fades into the first part
+title:
+  logo: docs/images/muvis-align-logo.png
+  heading: muvis-align
+  subheading: Registering and fusing images in napari
+  hold: 3.5
+  fade: 1.5
 # the recorded window, title bar included: Full HD
 window: [1920, 1080]
 # seconds of silence: between sentences, after each step, before each new tab (on top of the step's), and how long
