@@ -91,13 +91,14 @@ class ClickMarker(QWidget):
 
 
 def make_project():
-    """The guide's 2D section sample as a fresh project: the test project, reading the repository's data/S000."""
+    """The guide's 2D section sample as a fresh project: the test project, on a copy of the repository's data/S000."""
     project_dir = os.path.join(BUILD_DIR, 'project')
     shutil.rmtree(project_dir, ignore_errors=True)
-    os.makedirs(project_dir)
+    # a copy beside the project, so the input shows as a short relative path, without the user's own folders
+    shutil.copytree(os.path.join(REPO_DIR, 'data', 'S000'), os.path.join(project_dir, 'data', 'S000'))
     with open(os.path.join(REPO_DIR, 'tests', 'muvis_align_project.yml')) as file:
         params = yaml.safe_load(file)
-    params['input_output']['input_path'] = os.path.join(REPO_DIR, 'data', 'S000', '*.zarr').replace('\\', '/')
+    params['input_output']['input_path'] = 'data/S000/*.zarr'
     project_path = os.path.join(project_dir, 'muvis_align_project.yml')
     with open(project_path, 'w') as file:
         yaml.safe_dump(params, file, sort_keys=False)
