@@ -8,6 +8,8 @@ voice: en_GB-cori-high
 # the opening card, before the first part: seconds it holds, then seconds it fades into the first part
 title:
   logo: docs/images/muvis-align-logo.png
+  # bottom left
+  corner_logo: docs/images/ccp-volumeem-logo.png
   heading: muvis-align
   subheading: Registering and fusing images in napari
   hold: 3.5
