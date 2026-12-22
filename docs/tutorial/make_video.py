@@ -363,6 +363,13 @@ def make_title(title, first_video, output_path, size):
     logo = logo.resize((logo.width * logo_height // logo.height, logo_height), Image.LANCZOS)
     logo_top = height // 7
     card.paste(logo, ((width - logo.width) // 2, logo_top), logo)
+    if 'corner_logo' in title:
+        corner_logo = Image.open(os.path.join(REPO_DIR, title['corner_logo'])).convert('RGBA')
+        corner_height = height * 3 // 8
+        corner_logo = corner_logo.resize((corner_logo.width * corner_height // corner_logo.height, corner_height),
+                                         Image.LANCZOS)
+        margin = height // 24
+        card.paste(corner_logo, (margin, height - margin - corner_height), corner_logo)
     draw = ImageDraw.Draw(card)
     heading_top = logo_top + logo_height + height // 20
     draw.text((width // 2, heading_top), title['heading'], fill='#1a2a4a', anchor='mt',
