@@ -7,7 +7,8 @@ Opens the project, runs the action on the Qt thread (as a button click would), a
 screenshot every second from a background thread - Qt's own grab would stall with a blocked
 Qt thread. Each file is named <index>_<seconds>_<step>_dlg<activity dialog visible>.png.
 With --tabs, the plugin is also grabbed on each of its tabs once the action is done (tab_<n>_<label>.png),
-and with --window the whole window (window.png) - as the docs show them.
+and with --window the whole window (window.png) - as the docs show them. --open-dropdown fusion.method saves that
+tab with the dropdown's list open (dropdown_fusion.method.png).
 """
 import argparse
 import ctypes
@@ -20,7 +21,8 @@ import time
 
 import napari
 from PIL import ImageGrab
-from qtpy.QtCore import Qt, QTimer
+from qtpy.QtCore import QPoint, Qt, QTimer
+from qtpy.QtGui import QPainter
 from qtpy.QtWidgets import QApplication, QMessageBox
 
 import muvis_align.ui.Interface as interface_module
@@ -109,6 +111,8 @@ def main():
                         help='once the action is done, save the plugin on each tab')
     parser.add_argument('--window', action='store_true', help='once the action is done, save the whole window')
     parser.add_argument('--window-tab', default=None, help='the plugin tab (label) the whole window shows')
+    parser.add_argument('--open-dropdown', default=None,
+                        help='once the action is done, save its tab with this dropdown (section.name) open')
     parser.add_argument('--hide-shapes', action='store_true', help='hide the shapes layers in the window shot')
     parser.add_argument('--pair-offset', type=float, default=0,
                         help='modify_pair_registration: shift the moving image by this much in x (world units)')
@@ -217,6 +221,31 @@ def main():
             widget.grab().save(os.path.join(args.output_dir, f'tab_{index}_{label}.png'))
         widget.resize(size)
 
+    def save_open_dropdown():
+        combo = interface.param_widgets[args.open_dropdown].widget.native
+        widget.setCurrentIndex(widget.tab_labels.index(args.open_dropdown.split('.')[0].replace('_', ' ')))
+        QApplication.processEvents()
+        combo.showPopup()
+        for _ in range(5):
+            QApplication.processEvents()
+            time.sleep(0.1)
+        size = widget.size()
+        widget.resize(440, widget.tabBar().sizeHint().height() + widget.currentWidget().sizeHint().height() + 8)
+        widget.currentWidget().layout().activate()
+        tab = widget.grab()
+        # read before the events below, which stretch the tab back to the dock
+        position = combo.mapTo(widget, QPoint(0, combo.height()))
+        view = combo.view()
+        view.window().resize(combo.width(), view.window().height())
+        QApplication.processEvents()
+        # the list is a window of its own, which a grab of the tab leaves out: drawn under its dropdown
+        painter = QPainter(tab)
+        painter.drawPixmap(position, view.grab())
+        painter.end()
+        tab.save(os.path.join(args.output_dir, f'dropdown_{args.open_dropdown}.png'))
+        combo.hidePopup()
+        widget.resize(size)
+
     def finish():
         state['done'] = True
         try:
@@ -225,6 +254,8 @@ def main():
             if args.tabs:
                 save_tabs()
                 log_layers('after tabs')
+            if args.open_dropdown:
+                save_open_dropdown()
         finally:
             # closed even when a screenshot fails: a scripted run must never leave the window to the user
             # still alive two minutes after closing: show every thread's stack

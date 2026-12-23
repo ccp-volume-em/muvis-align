@@ -218,7 +218,7 @@ again to store it.
 
 ## 5. Fusion
 
-![The fusion tab](images/napari/fusion.png)
+![The fusion tab, its method list open](images/napari/fusion.png)
 
 | Parameter | Description |
 |-----------|-------------|
