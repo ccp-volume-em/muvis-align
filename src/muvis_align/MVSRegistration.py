@@ -66,8 +66,8 @@ def normalisation_enabled(value):
 
 def get_fusion_function(method):
     """multiview-stitcher's fusion function `method` names (or OLD_FUSION_METHODS), simple_average_fusion by default;
-    None for compose (no fusion)."""
-    method = OLD_FUSION_METHODS.get(method, method or '')
+    None for compose (no fusion). A nearest_fusion_suffix names the same function."""
+    method = OLD_FUSION_METHODS.get(method, method or '').removesuffix(nearest_fusion_suffix)
     if 'compos' in method:
         return None
     if method.endswith('_fusion') and callable(getattr(fusion, method, None)):
@@ -2196,7 +2196,7 @@ class MVSRegistration:
                             fusion_func=fuse_func, zarr_options=zarr_options,
                             batch_options=self._fusion_batch_options(saving_zarr, max_workers=workers),
                             ranks=source_spacings if is_native else None, average_levels=not is_native,
-                            level_weights=level_bytes)
+                            level_weights=level_bytes, nearest=(fusion_method or '').endswith(nearest_fusion_suffix))
                     else:
                         fused_image = fusion.fuse(msims, fusion_func=fuse_func, transform_key=transform_key,
                                                   output_stack_properties=output_stack_properties,

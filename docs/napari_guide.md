@@ -222,7 +222,7 @@ again to store it.
 
 | Parameter | Description |
 |-----------|-------------|
-| Method | How overlapping sources combine: **Average**, **First view** (each pixel from the earliest acquired source covering it) or **Compose** (no fusion: each source unresampled in an OME-Zarr 0.6 scene, at its registered and its source position; always 0.6, whatever OME version is set) |
+| Method | How overlapping sources combine: **Average**, **First view** (each pixel from the earliest acquired source covering it), either of these as **(nearest pixel, faster)** (the export places each just-shifted source on the nearest output pixel instead of interpolating: about twice as fast, up to half a pixel off; see [Fusion Methods](pipeline.md#fusion-options)) or **Compose** (no fusion: each source unresampled in an OME-Zarr 0.6 scene, at its registered and its source position; always 0.6, whatever OME version is set) |
 | Spacing | Output pixel size: **Native** (each level at the sources' own pixel sizes, never upsampled), **Mean**, **Min** (highest resolution) or **Max** (lowest resolution) |
 | Block size | Block size of the output: its OME-Zarr chunks, which are also the blocks fusion works in, or its TIFF tiles. Automatic (4096) is fastest; a smaller size makes smaller files to view but costs fusion time. See [Block size](pipeline.md#block-size) |
 | Output format | **OME-Zarr** or **OME-TIFF**; a TIFF is fused as an OME-Zarr first and then converted. **Compose** needs OME-Zarr |

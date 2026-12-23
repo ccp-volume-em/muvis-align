@@ -7,7 +7,8 @@ from multiview_stitcher import msi_utils
 from multiview_stitcher import spatial_image_utils as si_utils
 
 from muvis_align.fusion_blocks import (export_levels, fuse_levels_to_ome_zarr, native_level_spacings,
-                                      native_level_stack_properties, block_sources)
+                                      native_level_stack_properties, block_sources, translation_only)
+from muvis_align.image.util import sim_views
 from tests.data_builders import make_msim, make_sim
 
 
@@ -293,3 +294,36 @@ def test_the_memory_pool_leaves_the_fused_output_unchanged(tmp_path):
                        for key in msi_utils.get_sorted_scale_keys(read)]
     for sequential, pooled in zip(fused['sequential'], fused['pooled']):
         np.testing.assert_array_equal(sequential, pooled)
+
+
+@pytest.mark.parametrize('nearest', [False, True])
+def test_nearest_fusion_places_a_shifted_source_on_the_nearest_output_pixel(tmp_path, nearest):
+    """A ramp 10.3 pixels in: order 0 copies it 10 pixels in, from where its pixels lie inside the output (as scipy's
+    mode='constant' takes them); order 1 interpolates between neighbours there."""
+    ramp = np.arange(64 * 64, dtype=np.uint16).reshape(64, 64)
+    tile = make_msim(ramp, translation={'y': 10.3, 'x': 10.3}, transform_key='source')
+    level0 = {'origin': {'y': 0.0, 'x': 0.0}, 'spacing': {'y': 1.0, 'x': 1.0}, 'shape': {'y': 96, 'x': 96}}
+    url = (tmp_path / 'fused.ome.zarr').as_posix()
+
+    read = fuse_levels_to_ome_zarr([tile], export_levels([1.0], level0, ['y', 'x']), url, 'source', level0,
+                                   {'y': 32, 'x': 32}, nearest=nearest)
+
+    finest = np.asarray(msi_utils.get_sim_from_msim(read, scale='scale0').data).squeeze()
+    assert np.array_equal(finest[11:74, 11:74], ramp[1:, 1:]) == nearest
+
+
+@pytest.mark.parametrize('scale, affine, expected', [
+    ({'y': 1.0, 'x': 1.0}, None, True),
+    # a finer source is downscaled onto the output, which order 0 would alias
+    ({'y': 0.5, 'x': 0.5}, None, False),
+    ({'y': 1.0, 'x': 1.0}, [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], False),
+])
+def test_only_views_shifted_at_the_output_spacing_count_as_translations(scale, affine, expected):
+    from multiview_stitcher.param_utils import affine_to_xaffine
+
+    sim = make_sim(np.zeros((8, 8), dtype=np.uint8), scale=scale, transform_key='source')
+    if affine is not None:
+        si_utils.set_sim_affine(sim, affine_to_xaffine(np.array(affine)), transform_key='source')
+    output = {'origin': {'y': 0.0, 'x': 0.0}, 'spacing': {'y': 1.0, 'x': 1.0}, 'shape': {'y': 8, 'x': 8}}
+
+    assert translation_only(sim_views([sim], 'source'), output) == expected

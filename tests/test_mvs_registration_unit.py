@@ -1199,6 +1199,8 @@ def test_acquisition_order_follows_the_metadata_times(times, expected):
 
 @pytest.mark.parametrize('method, expected', [
     ('simple_average_fusion', 'simple_average_fusion'), ('max_fusion', 'max_fusion'),
+    # the nearest-pixel variants fuse with the same function
+    ('simple_average_fusion_nearest', 'simple_average_fusion'), ('first_view_fusion_nearest', 'first_view_fusion'),
     # names of projects saved before
     ('average', 'simple_average_fusion'), ('additive', 'simple_average_fusion'), ('exclusive', 'first_view_fusion'),
     # none, or not a multiview-stitcher fusion function

@@ -91,7 +91,9 @@ ok = Pipeline(params, verbose=True).run()     # True if the run raised no error
 - **Overlaps missed or too small**: when the stage positions underestimate the overlap, `overlap_margin: 0.1` widens
   each image by 10% of its size on every side (x/y, and z for 3D images) when finding and registering overlaps.
 - **Large data**: `pre_processing.scale` (e.g. `4` or `1um`) registers on a downscaled copy; fusion stays at
-  full resolution. Leave `fusion.block_size` unset - it is sized against the available memory. In the plugin
+  full resolution. Leave `fusion.block_size` unset - it is sized against the available memory. For a faster
+  export of translation-only tiles, `fusion.method: simple_average_fusion_nearest` places them on the nearest pixel
+  (up to half a pixel off) instead of interpolating. In the plugin
   the setting is also on the Registration tab, so its preview registration can be tried at different downscales.
 - **Several sections/folders in one run**: give each section its own z position, e.g. `source_position_z: fn[-4]`
   for a folder `S001`, and `pairing: split`: each section's tiles are registered together, then the sections to

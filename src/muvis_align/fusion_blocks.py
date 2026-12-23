@@ -47,6 +47,19 @@ def _grid_aligned_dims(stacks, matrices, output_stack_properties, sdims, tol=1e-
     return aligned
 
 
+def translation_only(views, output_stack_properties, tol=1e-6):
+    """Whether every view - (stack properties, affine matrix) - only translates, at the output's spacing in each dim
+    it has more than one plane in: multiview_stitcher then fuses it at interpolation order 0 by slicing."""
+    for stack, matrix in views:
+        sdims = list(stack['shape'])
+        ndim = len(sdims)
+        if not np.allclose(matrix[:ndim, :ndim], np.eye(ndim), atol=tol) or not all(
+                np.isclose(stack['spacing'][dim], output_stack_properties['spacing'][dim], rtol=tol)
+                for dim in sdims if stack['shape'][dim] > 1):
+            return False
+    return True
+
+
 def view_bounds(views, output_stack_properties, interpolation_order=1):
     """Per view (stack properties, affine matrix) and spatial dim, the (low, high) physical bounds it reaches in the
     output, padded for interpolation as multiview_stitcher does, except in grid-aligned or single-plane dims."""
@@ -474,13 +487,14 @@ def level_paths(count):
 
 
 def fuse_levels_to_ome_zarr(msims, levels, output_zarr_url, transform_key, level0_properties, output_chunksize,
-                            fusion_func=None, zarr_options=None, batch_options=None, interpolation_order=1,
+                            fusion_func=None, zarr_options=None, batch_options=None, nearest=False,
                             ranks=None, average_levels=False, level_weights=None):
     """An OME-Zarr multiscale image of `levels` (export_levels), each fused at its own pixel size from its sources at
     their nearest level - or, where its sources are the level above's (every level, with average_levels), averaged
     from that level: a source's own coarse levels end before the output's, and reading a finer one aliases. With `ranks`
     (one a source, lower first), a higher-ranked source under a lower-ranked one is left out. One progress bar runs
-    over all levels, each its share of the square root of `level_weights` (the bytes it writes), else of its voxels."""
+    over all levels, each its share of the square root of `level_weights` (the bytes it writes), else of its voxels.
+    With `nearest`, a level whose sources only translate onto it is fused at interpolation order 0; others at 1."""
     ngff_version, creation_kwargs = _zarr_options(zarr_options)
     _remove_existing(output_zarr_url, zarr_options)
     if ranks is not None:
@@ -499,8 +513,10 @@ def fuse_levels_to_ome_zarr(msims, levels, output_zarr_url, transform_key, level
         # the source level at the output's pixel size: spacings read off coordinates differ in the last digits
         sims = [msi_utils.get_sim_from_msim(msims[source], scale='scale%d' % msi_utils.get_res_level_from_spacing(
             msims[source], output_properties['spacing'], rtol=1e-6)) for source in selected]
-        level_chunksize, groups = level_blocks(sim_views(sims, transform_key), output_properties,
-                                               output_chunksize, interpolation_order)
+        views = sim_views(sims, transform_key)
+        # elsewhere order 0 would be a nearest-neighbour resampling, aliasing a downscaled source
+        interpolation_order = 0 if nearest and translation_only(views, output_properties) else 1
+        level_chunksize, groups = level_blocks(views, output_properties, output_chunksize, interpolation_order)
         progress.set_description(f'{index + 1}/{len(levels)} @ {print_significants(level_spacing, 3)} µm')
         if index > 0 and (average_levels or selected == levels[index - 1][2]):
             factors = {dim: round(properties['factors'][dim] / levels[index - 1][1]['factors'][dim])
@@ -517,7 +533,8 @@ def fuse_levels_to_ome_zarr(msims, levels, output_zarr_url, transform_key, level
                          f' {print_hbytes(default_fusion_block_bytes)} a block of a'
                          f' {print_hbytes(default_fusion_memory_pool)} pool, busiest block'
                          f' {len(busiest)} sources'
-                         f' ({print_hbytes(sum(sims[source].data.nbytes for source in busiest))} of source levels)')
+                         f' ({print_hbytes(sum(sims[source].data.nbytes for source in busiest))} of source levels),'
+                         f' interpolation order {interpolation_order}')
             fuse_into_zarr_array(sims, os.path.join(output_zarr_url, paths[index]), transform_key,
                                  output_properties, level_chunksize, fusion_func=fusion_func,
                                  creation_kwargs=creation_kwargs, batch_options=batch_options,

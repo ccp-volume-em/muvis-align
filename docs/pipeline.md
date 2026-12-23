@@ -231,7 +231,7 @@ Combine registered images into a single output, and write it.
 
 ```yaml
 fusion:
-  method: simple_average_fusion   # simple_average_fusion, first_view_fusion, compose
+  method: simple_average_fusion   # simple_average_fusion, first_view_fusion, compose; _nearest: faster export
   spacing: native          # native, mean, min, max
   format: ome.zarr          # ome.zarr or ome.tiff
   block_size: [4096, 4096]
@@ -246,6 +246,11 @@ The methods are multiview-stitcher's fusion functions, by name; any other of the
 - `simple_average_fusion` (default) - Average overlapping pixels
 - `first_view_fusion` - Each pixel from the earliest acquired source covering it (acquisition time from the
   sources' metadata, else source order), no blending
+- `simple_average_fusion_nearest`, `first_view_fusion_nearest` (any fusion function with `_nearest` appended) - The
+  same fusion, but the export places each source on the nearest output pixel instead of interpolating it: fusion is
+  about twice as fast, and a source can land up to half a pixel from its registered position. Only output levels
+  where every source is just shifted at the level's own pixel size are fused this way (the full resolution, for
+  translation-only tiles); levels that downscale or rotate a source, and previews, still interpolate
 - `compose` - No fusion: each source keeps its own pyramid, written as one OME-Zarr 0.6 scene with a
   `registered` and a `source_metadata` coordinate system (`registered` is the default view). Always OME-Zarr 0.6, whatever `ome_version` is set
 
