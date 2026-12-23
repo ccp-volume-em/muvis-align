@@ -1,0 +1,35 @@
+# Deletes a macOS test run whose job never got a runner and starts it again, so a runner shortage
+# never shows as a failed test; a run in which any step ran is kept, failed or not.
+name: macOS runner retry
+
+on:
+  workflow_run:
+    workflows: ["tests macOS"]
+    types: [completed]
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
+          MAX_ATTEMPTS: 3
+        run: |
+          steps=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '[.jobs[].steps | length] | add // 0')
+          if [ "$steps" -eq 0 ]; then
+            attempt=$(echo "$TITLE" | grep -oE 'attempt [0-9]+' | grep -oE '[0-9]+' || echo 1)
+            gh run delete "$RUN_ID"
+            echo "deleted run $RUN_ID (attempt $attempt): its job never got a runner"
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              gh workflow run test_macos.yml --ref main -f attempt=$((attempt + 1))
+              echo "started attempt $((attempt + 1))"
+            fi
+          else
+            echo "run $RUN_ID ran $steps steps: a real failure, kept"
+          fi

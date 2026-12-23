@@ -1,10 +1,16 @@
 # Tests on macOS weekly and on demand, apart from the push tests, whose runs a macOS runner shortage would fail.
 name: tests macOS
+# the attempt is read back by macos_runner_retry.yml, which restarts a run that never got a runner
+run-name: tests macOS (attempt ${{ inputs.attempt || 1 }})
 
 on:
   schedule:
     - cron: "0 6 * * 1"
   workflow_dispatch:
+    inputs:
+      attempt:
+        description: "Attempt number, counted by the retry workflow"
+        default: "1"
 
 jobs:
   test:
