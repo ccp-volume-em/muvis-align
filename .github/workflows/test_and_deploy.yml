@@ -43,7 +43,8 @@ jobs:
           fi
 
   test:
-    name: ${{ matrix.platform }} py${{ matrix.python-version }}
+    # a plain name: GitHub adds the matrix values itself, and a skipped job's name is never expanded
+    name: test
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.platform }}
