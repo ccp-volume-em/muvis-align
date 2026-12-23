@@ -22,6 +22,8 @@ Main documentation: [ccp-volume-em.github.io/muvis-align](https://ccp-volume-em.
 
 Generated documentation: [deepwiki.com/ccp-volume-em/muvis-align](https://deepwiki.com/ccp-volume-em/muvis-align)
 
+Video tutorial: [the napari plugin, step by step](https://www.youtube.com/watch?v=CQI60OYpDpc) (YouTube)
+
 ## Quick start in your browser (Slurm cluster, no install)
 
 The napari plugin can run in a container on a Slurm cluster (HPC), shown in your browser through [Xpra], without

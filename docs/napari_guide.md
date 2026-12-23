@@ -5,6 +5,7 @@ buttons does. It follows the plugin's first sample, **2D section**: a 2×2 tile 
 (`data/S000/*.zarr` in this repository).
 Open it as in [Following along on the sample](#following-along-on-the-sample) to run each step
 as you read.
+The [video tutorial](https://www.youtube.com/watch?v=CQI60OYpDpc) (YouTube) shows the same steps on the same sample.
 
 ## Opening the plugin
 

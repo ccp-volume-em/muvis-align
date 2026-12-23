@@ -12,6 +12,8 @@ designed for datasets in the terabyte range, and reads and writes the
 
 ![A registered sample in the muvis-align napari plugin](images/napari/registered.png)
 
+New to muvis-align? Watch the [video tutorial](https://www.youtube.com/watch?v=CQI60OYpDpc) (YouTube): the napari plugin, step by step on a sample.
+
 ## HPC installation: local browser access
 
 With an account on a Slurm cluster (HPC) that has Apptainer, you can use the napari plugin in your web browser
