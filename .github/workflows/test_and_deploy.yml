@@ -47,6 +47,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.platform }}
+    # hosted macOS runners are often never acquired, so a macOS failure shows on its job without failing the run
+    continue-on-error: ${{ matrix.platform == 'macos-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
