@@ -48,20 +48,13 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.platform }}
-    # hosted macOS runners are often never acquired, so a macOS failure shows on its job without failing the run
-    continue-on-error: ${{ matrix.platform == 'macos-latest' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS is in test_macos.yml: its runners are often never acquired, which would fail this run
+        platform: [ubuntu-latest, windows-latest]
         python-version: ["3.12", "3.13", "3.14"]
-        # hosted macOS runners are often short, so test one Python version there
-        exclude:
-          - platform: macos-latest
-            python-version: "3.12"
-          - platform: macos-latest
-            python-version: "3.14"
 
     steps:
       - uses: actions/checkout@v7
