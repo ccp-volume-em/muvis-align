@@ -1142,7 +1142,7 @@ metrics drop (ncc 0.22, ssim 0.51).</p>
 is grey and the metrics are as high as they go, then press <strong>Modify pair registration</strong>
 again to store it.</p>
 <h2 id="5-fusion">5. Fusion</h2>
-<p><img alt="The fusion tab" src="../images/napari/fusion.png" /></p>
+<p><img alt="The fusion tab, its method list open" src="../images/napari/fusion.png" /></p>
 <table>
 <thead>
 <tr>
@@ -1153,7 +1153,7 @@ again to store it.</p>
 <tbody>
 <tr>
 <td>Method</td>
-<td>How overlapping sources combine: <strong>Average</strong>, <strong>First view</strong> (each pixel from the earliest acquired source covering it) or <strong>Compose</strong> (no fusion: each source unresampled in an OME-Zarr 0.6 scene, at its registered and its source position; always 0.6, whatever OME version is set)</td>
+<td>How overlapping sources combine: <strong>Average</strong>, <strong>First view</strong> (each pixel from the earliest acquired source covering it), either of these as <strong>(nearest pixel, faster)</strong> (the export places each just-shifted source on the nearest output pixel instead of interpolating: about twice as fast, up to half a pixel off; see <a href="../pipeline/#fusion-options">Fusion Methods</a>) or <strong>Compose</strong> (no fusion: each source unresampled in an OME-Zarr 0.6 scene, at its registered and its source position; always 0.6, whatever OME version is set)</td>
 </tr>
 <tr>
 <td>Spacing</td>
