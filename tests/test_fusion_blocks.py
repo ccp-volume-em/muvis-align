@@ -1,5 +1,6 @@
 import glob
 import os
+import warnings
 
 import numpy as np
 import pytest
@@ -326,4 +327,27 @@ def test_only_views_shifted_at_the_output_spacing_count_as_translations(scale, a
         si_utils.set_sim_affine(sim, affine_to_xaffine(np.array(affine)), transform_key='source')
     output = {'origin': {'y': 0.0, 'x': 0.0}, 'spacing': {'y': 1.0, 'x': 1.0}, 'shape': {'y': 8, 'x': 8}}
 
-    assert translation_only(sim_views([sim], 'source'), output) == expected
+    assert translation_only(sim_views([sim], 'source'), output) == [expected]
+
+
+@pytest.mark.parametrize('nearest, rotated, warned', [(True, True, True), (True, False, False), (False, True, False)])
+def test_nearest_fusion_warns_when_a_rotated_source_makes_it_interpolate(tmp_path, nearest, rotated, warned):
+    from multiview_stitcher.param_utils import affine_to_xaffine
+
+    msims = [make_msim(np.ones((32, 32), dtype=np.uint8), transform_key='source') for _ in range(2)]
+    if rotated:
+        turned = make_sim(np.ones((32, 32), dtype=np.uint8), transform_key='source')
+        si_utils.set_sim_affine(turned, affine_to_xaffine(
+            np.array([[0.0, -1.0, 31.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]])), transform_key='source')
+        msims[1] = msi_utils.get_msim_from_sim(turned, scale_factors=[])
+    level0 = {'origin': {'y': 0.0, 'x': 0.0}, 'spacing': {'y': 1.0, 'x': 1.0}, 'shape': {'y': 32, 'x': 32}}
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        fuse_levels_to_ome_zarr(msims, export_levels([1.0, 1.0], level0, ['y', 'x']),
+                                (tmp_path / 'fused.ome.zarr').as_posix(), 'source', level0, {'y': 32, 'x': 32},
+                                nearest=nearest)
+
+    messages = [str(entry.message) for entry in caught if 'Nearest pixel fusion' in str(entry.message)]
+    assert len(messages) == warned
+    assert all('1 of 2 sources' in message for message in messages)

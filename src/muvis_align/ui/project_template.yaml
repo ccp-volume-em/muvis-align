@@ -486,7 +486,7 @@ parameters:
     label: "Method"
     description: "Method for fusion (average; first view: each pixel from the earliest acquired source covering it;
       nearest pixel: the export places each source on the nearest output pixel instead of interpolating, faster but up
-      to half a pixel off, only where sources are just shifted at the output's pixel size;
+      to half a pixel off, only where all sources are just shifted, not rotated, at the output's pixel size;
       compose: no fusion, sources in an OME-Zarr 0.6 scene)"
     options:
       - label: Average

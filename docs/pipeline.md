@@ -250,7 +250,9 @@ The methods are multiview-stitcher's fusion functions, by name; any other of the
   same fusion, but the export places each source on the nearest output pixel instead of interpolating it: fusion is
   about twice as fast, and a source can land up to half a pixel from its registered position. Only output levels
   where every source is just shifted at the level's own pixel size are fused this way (the full resolution, for
-  translation-only tiles); levels that downscale or rotate a source, and previews, still interpolate
+  translation-only tiles); levels that downscale or rotate a source, and previews, still
+  interpolate. One rotated source is enough for that; a warning says so if it concerns the full resolution. If the
+  sources are not really rotated, register with `transform_type: translation`
 - `compose` - No fusion: each source keeps its own pyramid, written as one OME-Zarr 0.6 scene with a
   `registered` and a `source_metadata` coordinate system (`registered` is the default view). Always OME-Zarr 0.6, whatever `ome_version` is set
 

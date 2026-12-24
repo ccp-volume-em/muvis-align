@@ -9,6 +9,7 @@ import os
 import shutil
 import threading
 import time
+import warnings
 
 import numpy as np
 import ngff_zarr
@@ -48,16 +49,16 @@ def _grid_aligned_dims(stacks, matrices, output_stack_properties, sdims, tol=1e-
 
 
 def translation_only(views, output_stack_properties, tol=1e-6):
-    """Whether every view - (stack properties, affine matrix) - only translates, at the output's spacing in each dim
+    """Per view - (stack properties, affine matrix) - whether it only translates, at the output's spacing in each dim
     it has more than one plane in: multiview_stitcher then fuses it at interpolation order 0 by slicing."""
+    translated = []
     for stack, matrix in views:
         sdims = list(stack['shape'])
         ndim = len(sdims)
-        if not np.allclose(matrix[:ndim, :ndim], np.eye(ndim), atol=tol) or not all(
-                np.isclose(stack['spacing'][dim], output_stack_properties['spacing'][dim], rtol=tol)
-                for dim in sdims if stack['shape'][dim] > 1):
-            return False
-    return True
+        translated.append(np.allclose(matrix[:ndim, :ndim], np.eye(ndim), atol=tol) and all(
+            np.isclose(stack['spacing'][dim], output_stack_properties['spacing'][dim], rtol=tol)
+            for dim in sdims if stack['shape'][dim] > 1))
+    return translated
 
 
 def view_bounds(views, output_stack_properties, interpolation_order=1):
@@ -494,7 +495,8 @@ def fuse_levels_to_ome_zarr(msims, levels, output_zarr_url, transform_key, level
     from that level: a source's own coarse levels end before the output's, and reading a finer one aliases. With `ranks`
     (one a source, lower first), a higher-ranked source under a lower-ranked one is left out. One progress bar runs
     over all levels, each its share of the square root of `level_weights` (the bytes it writes), else of its voxels.
-    With `nearest`, a level whose sources only translate onto it is fused at interpolation order 0; others at 1."""
+    With `nearest`, a level whose sources only translate onto it is fused at interpolation order 0; others at 1,
+    with a warning if that is the finest."""
     ngff_version, creation_kwargs = _zarr_options(zarr_options)
     _remove_existing(output_zarr_url, zarr_options)
     if ranks is not None:
@@ -515,7 +517,19 @@ def fuse_levels_to_ome_zarr(msims, levels, output_zarr_url, transform_key, level
             msims[source], output_properties['spacing'], rtol=1e-6)) for source in selected]
         views = sim_views(sims, transform_key)
         # elsewhere order 0 would be a nearest-neighbour resampling, aliasing a downscaled source
-        interpolation_order = 0 if nearest and translation_only(views, output_properties) else 1
+        interpolation_order = 1
+        if nearest:
+            translated = translation_only(views, output_properties)
+            if all(translated):
+                interpolation_order = 0
+            elif index == 0:
+                message = (f'Nearest pixel fusion not used at full resolution: {translated.count(False)} of'
+                           f' {len(translated)} sources are rotated or scaled, or differ from the output pixel size.'
+                           f' Interpolating instead, which is slower. If the sources are not really rotated,'
+                           f' register with transform type translation')
+                logging.warning(message)
+                # reaches the plugin's user as a notification
+                warnings.warn(message)
         level_chunksize, groups = level_blocks(views, output_properties, output_chunksize, interpolation_order)
         progress.set_description(f'{index + 1}/{len(levels)} @ {print_significants(level_spacing, 3)} µm')
         if index > 0 and (average_levels or selected == levels[index - 1][2]):
