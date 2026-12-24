@@ -28066,8 +28066,7 @@ sources reaching it: multiview_stitcher runs Python over every source it gives a
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">325</span>
-<span class="normal">326</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">326</span>
 <span class="normal">327</span>
 <span class="normal">328</span>
 <span class="normal">329</span>
@@ -28093,7 +28092,8 @@ sources reaching it: multiview_stitcher runs Python over every source it gives a
 <span class="normal">349</span>
 <span class="normal">350</span>
 <span class="normal">351</span>
-<span class="normal">352</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">average_into_zarr_array</span><span class="p">(</span><span class="n">parent_url</span><span class="p">,</span> <span class="n">store_url</span><span class="p">,</span> <span class="n">factors</span><span class="p">,</span> <span class="n">chunk</span><span class="p">,</span> <span class="n">spatial_blocks</span><span class="p">,</span> <span class="n">creation_kwargs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="normal">352</span>
+<span class="normal">353</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">average_into_zarr_array</span><span class="p">(</span><span class="n">parent_url</span><span class="p">,</span> <span class="n">store_url</span><span class="p">,</span> <span class="n">factors</span><span class="p">,</span> <span class="n">chunk</span><span class="p">,</span> <span class="n">spatial_blocks</span><span class="p">,</span> <span class="n">creation_kwargs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                             <span class="n">batch_options</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">progress</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""A zarr array averaging the one at parent_url by whole `factors` per trailing spatial dim, writing only the</span>
 <span class="sd">    `chunk` blocks in spatial_blocks: a pyramid level without z averaged across sections or empty blocks computed."""</span>
@@ -28143,8 +28143,7 @@ sources reaching it: multiview_stitcher runs Python over every source it gives a
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">133</span>
-<span class="normal">134</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">134</span>
 <span class="normal">135</span>
 <span class="normal">136</span>
 <span class="normal">137</span>
@@ -28161,7 +28160,8 @@ sources reaching it: multiview_stitcher runs Python over every source it gives a
 <span class="normal">148</span>
 <span class="normal">149</span>
 <span class="normal">150</span>
-<span class="normal">151</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">block_sources</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span> <span class="n">sdims</span><span class="p">):</span>
+<span class="normal">151</span>
+<span class="normal">152</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">block_sources</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span> <span class="n">sdims</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The blocks some source reaches, grouped by exactly which: {source indices: [spatial block indices]}."""</span>
     <span class="n">overlaps</span> <span class="o">=</span> <span class="p">[</span><span class="n">_block_overlaps</span><span class="p">(</span><span class="n">bounds</span><span class="p">[:,</span> <span class="n">axis</span><span class="p">],</span> <span class="n">output_stack_properties</span><span class="p">[</span><span class="s1">'origin'</span><span class="p">][</span><span class="n">dim</span><span class="p">],</span>
                                 <span class="n">output_stack_properties</span><span class="p">[</span><span class="s1">'spacing'</span><span class="p">][</span><span class="n">dim</span><span class="p">],</span> <span class="nb">int</span><span class="p">(</span><span class="n">output_chunksize</span><span class="p">[</span><span class="n">dim</span><span class="p">]),</span>
@@ -28203,8 +28203,7 @@ every source it meets transformed to its full size, counted from the sources' bo
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">103</span>
-<span class="normal">104</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">104</span>
 <span class="normal">105</span>
 <span class="normal">106</span>
 <span class="normal">107</span>
@@ -28230,7 +28229,8 @@ every source it meets transformed to its full size, counted from the sources' bo
 <span class="normal">127</span>
 <span class="normal">128</span>
 <span class="normal">129</span>
-<span class="normal">130</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">budget_chunksize</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span> <span class="n">sdims</span><span class="p">,</span> <span class="n">budget_bytes</span><span class="p">,</span> <span class="n">bytes_per_voxel</span><span class="p">,</span>
+<span class="normal">130</span>
+<span class="normal">131</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">budget_chunksize</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span> <span class="n">sdims</span><span class="p">,</span> <span class="n">budget_bytes</span><span class="p">,</span> <span class="n">bytes_per_voxel</span><span class="p">,</span>
                      <span class="n">min_xy_chunk</span><span class="o">=</span><span class="mi">256</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The largest yx chunk, shrinking from output_chunksize, whose busiest block fits budget_bytes: a block holds</span>
 <span class="sd">    every source it meets transformed to its full size, counted from the sources' bounds."""</span>
@@ -28282,8 +28282,7 @@ least that fine. Otherwise level 0's own pixel size doubling, every level from e
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">446</span>
-<span class="normal">447</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">447</span>
 <span class="normal">448</span>
 <span class="normal">449</span>
 <span class="normal">450</span>
@@ -28296,7 +28295,8 @@ least that fine. Otherwise level 0's own pixel size doubling, every level from e
 <span class="normal">457</span>
 <span class="normal">458</span>
 <span class="normal">459</span>
-<span class="normal">460</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">export_levels</span><span class="p">(</span><span class="n">source_spacings</span><span class="p">,</span> <span class="n">level0_properties</span><span class="p">,</span> <span class="n">scaled_dims</span><span class="p">,</span> <span class="n">native</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">0.05</span><span class="p">):</span>
+<span class="normal">460</span>
+<span class="normal">461</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">export_levels</span><span class="p">(</span><span class="n">source_spacings</span><span class="p">,</span> <span class="n">level0_properties</span><span class="p">,</span> <span class="n">scaled_dims</span><span class="p">,</span> <span class="n">native</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">0.05</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""(pixel size, its native_level_stack_properties, indices of the sources fused into it) per level of an export.</span>
 <span class="sd">    Native: the levels of native_level_spacings, each from the sources whose group's size (source_level_sizes) is at</span>
 <span class="sd">    least that fine. Otherwise level 0's own pixel size doubling, every level from every source."""</span>
@@ -28335,8 +28335,7 @@ The blocks move <code>progress</code> by <code>share</code> in all. Returns dims
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">199</span>
-<span class="normal">200</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">200</span>
 <span class="normal">201</span>
 <span class="normal">202</span>
 <span class="normal">203</span>
@@ -28391,7 +28390,8 @@ The blocks move <code>progress</code> by <code>share</code> in all. Returns dims
 <span class="normal">252</span>
 <span class="normal">253</span>
 <span class="normal">254</span>
-<span class="normal">255</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fuse_into_zarr_array</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">store_url</span><span class="p">,</span> <span class="n">transform_key</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span> <span class="n">fusion_func</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="normal">255</span>
+<span class="normal">256</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fuse_into_zarr_array</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">store_url</span><span class="p">,</span> <span class="n">transform_key</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span> <span class="n">fusion_func</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
                          <span class="n">creation_kwargs</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">batch_options</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">interpolation_order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">progress</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">share</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
                          <span class="n">ranks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Fuse `sims` into a new zarr array at store_url: only the blocks some source reaches, each from only the sources</span>
@@ -28470,13 +28470,13 @@ their nearest level - or, where its sources are the level above's (every level, 
 from that level: a source's own coarse levels end before the output's, and reading a finer one aliases. With <code>ranks</code>
 (one a source, lower first), a higher-ranked source under a lower-ranked one is left out. One progress bar runs
 over all levels, each its share of the square root of <code>level_weights</code> (the bytes it writes), else of its voxels.
-With <code>nearest</code>, a level whose sources only translate onto it is fused at interpolation order 0; others at 1.</p>
+With <code>nearest</code>, a level whose sources only translate onto it is fused at interpolation order 0; others at 1,
+with a warning if that is the finest.</p>
 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">489</span>
-<span class="normal">490</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">490</span>
 <span class="normal">491</span>
 <span class="normal">492</span>
 <span class="normal">493</span>
@@ -28541,7 +28541,21 @@ With <code>nearest</code>, a level whose sources only translate onto it is fused
 <span class="normal">552</span>
 <span class="normal">553</span>
 <span class="normal">554</span>
-<span class="normal">555</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fuse_levels_to_ome_zarr</span><span class="p">(</span><span class="n">msims</span><span class="p">,</span> <span class="n">levels</span><span class="p">,</span> <span class="n">output_zarr_url</span><span class="p">,</span> <span class="n">transform_key</span><span class="p">,</span> <span class="n">level0_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span>
+<span class="normal">555</span>
+<span class="normal">556</span>
+<span class="normal">557</span>
+<span class="normal">558</span>
+<span class="normal">559</span>
+<span class="normal">560</span>
+<span class="normal">561</span>
+<span class="normal">562</span>
+<span class="normal">563</span>
+<span class="normal">564</span>
+<span class="normal">565</span>
+<span class="normal">566</span>
+<span class="normal">567</span>
+<span class="normal">568</span>
+<span class="normal">569</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fuse_levels_to_ome_zarr</span><span class="p">(</span><span class="n">msims</span><span class="p">,</span> <span class="n">levels</span><span class="p">,</span> <span class="n">output_zarr_url</span><span class="p">,</span> <span class="n">transform_key</span><span class="p">,</span> <span class="n">level0_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span>
                             <span class="n">fusion_func</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">zarr_options</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">batch_options</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nearest</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
                             <span class="n">ranks</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">average_levels</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">level_weights</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""An OME-Zarr multiscale image of `levels` (export_levels), each fused at its own pixel size from its sources at</span>
@@ -28549,7 +28563,8 @@ With <code>nearest</code>, a level whose sources only translate onto it is fused
 <span class="sd">    from that level: a source's own coarse levels end before the output's, and reading a finer one aliases. With `ranks`</span>
 <span class="sd">    (one a source, lower first), a higher-ranked source under a lower-ranked one is left out. One progress bar runs</span>
 <span class="sd">    over all levels, each its share of the square root of `level_weights` (the bytes it writes), else of its voxels.</span>
-<span class="sd">    With `nearest`, a level whose sources only translate onto it is fused at interpolation order 0; others at 1."""</span>
+<span class="sd">    With `nearest`, a level whose sources only translate onto it is fused at interpolation order 0; others at 1,</span>
+<span class="sd">    with a warning if that is the finest."""</span>
     <span class="n">ngff_version</span><span class="p">,</span> <span class="n">creation_kwargs</span> <span class="o">=</span> <span class="n">_zarr_options</span><span class="p">(</span><span class="n">zarr_options</span><span class="p">)</span>
     <span class="n">_remove_existing</span><span class="p">(</span><span class="n">output_zarr_url</span><span class="p">,</span> <span class="n">zarr_options</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">ranks</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -28570,7 +28585,19 @@ With <code>nearest</code>, a level whose sources only translate onto it is fused
             <span class="n">msims</span><span class="p">[</span><span class="n">source</span><span class="p">],</span> <span class="n">output_properties</span><span class="p">[</span><span class="s1">'spacing'</span><span class="p">],</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">))</span> <span class="k">for</span> <span class="n">source</span> <span class="ow">in</span> <span class="n">selected</span><span class="p">]</span>
         <span class="n">views</span> <span class="o">=</span> <span class="n">sim_views</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">transform_key</span><span class="p">)</span>
         <span class="c1"># elsewhere order 0 would be a nearest-neighbour resampling, aliasing a downscaled source</span>
-        <span class="n">interpolation_order</span> <span class="o">=</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">nearest</span> <span class="ow">and</span> <span class="n">translation_only</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">output_properties</span><span class="p">)</span> <span class="k">else</span> <span class="mi">1</span>
+        <span class="n">interpolation_order</span> <span class="o">=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">nearest</span><span class="p">:</span>
+            <span class="n">translated</span> <span class="o">=</span> <span class="n">translation_only</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">output_properties</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">translated</span><span class="p">):</span>
+                <span class="n">interpolation_order</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">elif</span> <span class="n">index</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">message</span> <span class="o">=</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'Nearest pixel fusion not used at full resolution: </span><span class="si">{</span><span class="n">translated</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span><span class="si">}</span><span class="s1"> of'</span>
+                           <span class="sa">f</span><span class="s1">' </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">translated</span><span class="p">)</span><span class="si">}</span><span class="s1"> sources are rotated or scaled, or differ from the output pixel size.'</span>
+                           <span class="sa">f</span><span class="s1">' Interpolating instead, which is slower. If the sources are not really rotated,'</span>
+                           <span class="sa">f</span><span class="s1">' register with transform type translation'</span><span class="p">)</span>
+                <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+                <span class="c1"># reaches the plugin's user as a notification</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
         <span class="n">level_chunksize</span><span class="p">,</span> <span class="n">groups</span> <span class="o">=</span> <span class="n">level_blocks</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">output_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span> <span class="n">interpolation_order</span><span class="p">)</span>
         <span class="n">progress</span><span class="o">.</span><span class="n">set_description</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">levels</span><span class="p">)</span><span class="si">}</span><span class="s1"> @ </span><span class="si">{</span><span class="n">print_significants</span><span class="p">(</span><span class="n">level_spacing</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="si">}</span><span class="s1"> µm'</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">index</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="p">(</span><span class="n">average_levels</span> <span class="ow">or</span> <span class="n">selected</span> <span class="o">==</span> <span class="n">levels</span><span class="p">[</span><span class="n">index</span> <span class="o">-</span> <span class="mi">1</span><span class="p">][</span><span class="mi">2</span><span class="p">]):</span>
@@ -28631,15 +28658,15 @@ the source levels read for it: the chunk clipped to the level, then shrunk to th
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">463</span>
-<span class="normal">464</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">464</span>
 <span class="normal">465</span>
 <span class="normal">466</span>
 <span class="normal">467</span>
 <span class="normal">468</span>
 <span class="normal">469</span>
 <span class="normal">470</span>
-<span class="normal">471</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">level_blocks</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">output_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span> <span class="n">interpolation_order</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+<span class="normal">471</span>
+<span class="normal">472</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">level_blocks</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">output_properties</span><span class="p">,</span> <span class="n">output_chunksize</span><span class="p">,</span> <span class="n">interpolation_order</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""(chunk size, {source group: blocks}) of one fused level, its views - (stack properties, affine matrix) - at</span>
 <span class="sd">    the source levels read for it: the chunk clipped to the level, then shrunk to the memory budget."""</span>
     <span class="n">sdims</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">views</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="s1">'shape'</span><span class="p">])</span>
@@ -28670,10 +28697,10 @@ the source levels read for it: the chunk clipped to the level, then shrunk to th
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">483</span>
-<span class="normal">484</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">484</span>
 <span class="normal">485</span>
-<span class="normal">486</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">level_paths</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>
+<span class="normal">486</span>
+<span class="normal">487</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">level_paths</span><span class="p">(</span><span class="n">count</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Level path names, zero-padded from 11 levels on: readers listing arrays by name (napari) sort them as text."""</span>
     <span class="n">width</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">count</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span> <span class="k">if</span> <span class="n">count</span> <span class="o">&gt;</span> <span class="mi">10</span> <span class="k">else</span> <span class="mi">1</span>
     <span class="k">return</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">index</span><span class="p">)</span><span class="o">.</span><span class="n">zfill</span><span class="p">(</span><span class="n">width</span><span class="p">)</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">)]</span>
@@ -28701,8 +28728,7 @@ only it covers would be in none.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">415</span>
-<span class="normal">416</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">416</span>
 <span class="normal">417</span>
 <span class="normal">418</span>
 <span class="normal">419</span>
@@ -28718,7 +28744,8 @@ only it covers would be in none.</p>
 <span class="normal">429</span>
 <span class="normal">430</span>
 <span class="normal">431</span>
-<span class="normal">432</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">native_level_spacings</span><span class="p">(</span><span class="n">source_spacings</span><span class="p">,</span> <span class="n">finest_shape</span><span class="p">,</span> <span class="n">min_shape</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">0.05</span><span class="p">):</span>
+<span class="normal">432</span>
+<span class="normal">433</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">native_level_spacings</span><span class="p">(</span><span class="n">source_spacings</span><span class="p">,</span> <span class="n">finest_shape</span><span class="p">,</span> <span class="n">min_shape</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">0.05</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Output level pixel sizes: the finest source's, doubling, with a level at each coarser group of source pixel</span>
 <span class="sd">    sizes (source_level_sizes), until the largest dim would fall to min_shape - every group gets a level, or what</span>
 <span class="sd">    only it covers would be in none."""</span>
@@ -28759,15 +28786,15 @@ origin by OME-Zarr's pixel-centre convention.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">435</span>
-<span class="normal">436</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">436</span>
 <span class="normal">437</span>
 <span class="normal">438</span>
 <span class="normal">439</span>
 <span class="normal">440</span>
 <span class="normal">441</span>
 <span class="normal">442</span>
-<span class="normal">443</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">native_level_stack_properties</span><span class="p">(</span><span class="n">level0_properties</span><span class="p">,</span> <span class="n">level_spacings</span><span class="p">,</span> <span class="n">scaled_dims</span><span class="p">):</span>
+<span class="normal">443</span>
+<span class="normal">444</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">native_level_stack_properties</span><span class="p">(</span><span class="n">level0_properties</span><span class="p">,</span> <span class="n">level_spacings</span><span class="p">,</span> <span class="n">scaled_dims</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Each level's output stack: level 0's extent at the level's pixel size in `scaled_dims` (other dims kept), its</span>
 <span class="sd">    origin by OME-Zarr's pixel-centre convention."""</span>
     <span class="n">spacing0</span> <span class="o">=</span> <span class="n">level0_properties</span><span class="p">[</span><span class="s1">'spacing'</span><span class="p">]</span>
@@ -28799,8 +28826,7 @@ origin by OME-Zarr's pixel-centre convention.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">82</span>
-<span class="normal">83</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">83</span>
 <span class="normal">84</span>
 <span class="normal">85</span>
 <span class="normal">86</span>
@@ -28810,7 +28836,8 @@ origin by OME-Zarr's pixel-centre convention.</p>
 <span class="normal">90</span>
 <span class="normal">91</span>
 <span class="normal">92</span>
-<span class="normal">93</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">off_grid_sections</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">sdims</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+<span class="normal">93</span>
+<span class="normal">94</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">off_grid_sections</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">sdims</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Indices of single-plane sources (sections) whose z is on no output plane: fusion leaves them out entirely.</span>
 <span class="sd">    `tolerance` is multiview_stitcher's grid alignment one, physical as a section's z spacing is a placeholder 1."""</span>
     <span class="k">if</span> <span class="s1">'z'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">sdims</span><span class="p">:</span>
@@ -28845,8 +28872,7 @@ out rather than averaged in. Views of equal rank are fused as fusion_func would.
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">172</span>
-<span class="normal">173</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">173</span>
 <span class="normal">174</span>
 <span class="normal">175</span>
 <span class="normal">176</span>
@@ -28869,7 +28895,8 @@ out rather than averaged in. Views of equal rank are fused as fusion_func would.
 <span class="normal">193</span>
 <span class="normal">194</span>
 <span class="normal">195</span>
-<span class="normal">196</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">prioritise_finer_views</span><span class="p">(</span><span class="n">fusion_func</span><span class="p">,</span> <span class="n">group_params</span><span class="p">,</span> <span class="n">group_ranks</span><span class="p">):</span>
+<span class="normal">196</span>
+<span class="normal">197</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">prioritise_finer_views</span><span class="p">(</span><span class="n">fusion_func</span><span class="p">,</span> <span class="n">group_params</span><span class="p">,</span> <span class="n">group_ranks</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""fusion_func over only the finest views at each pixel: where a tile covers it, the overview under it is left</span>
 <span class="sd">    out rather than averaged in. Views of equal rank are fused as fusion_func would."""</span>
     <span class="n">wanted</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">fusion_func</span><span class="p">)</span><span class="o">.</span><span class="n">parameters</span>
@@ -28916,9 +28943,9 @@ out rather than averaged in. Views of equal rank are fused as fusion_func would.
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">25</span>
-<span class="normal">26</span>
-<span class="normal">27</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">source_bounds</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">transform_key</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">interpolation_order</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">26</span>
+<span class="normal">27</span>
+<span class="normal">28</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">source_bounds</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">transform_key</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">interpolation_order</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""view_bounds() of sims, each at its own geometry and transform."""</span>
     <span class="k">return</span> <span class="n">view_bounds</span><span class="p">(</span><span class="n">sim_views</span><span class="p">(</span><span class="n">sims</span><span class="p">,</span> <span class="n">transform_key</span><span class="p">),</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">interpolation_order</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -28945,8 +28972,7 @@ sections imaged coarser) adding a level of their own.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">402</span>
-<span class="normal">403</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">403</span>
 <span class="normal">404</span>
 <span class="normal">405</span>
 <span class="normal">406</span>
@@ -28955,7 +28981,8 @@ sections imaged coarser) adding a level of their own.</p>
 <span class="normal">409</span>
 <span class="normal">410</span>
 <span class="normal">411</span>
-<span class="normal">412</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">source_level_sizes</span><span class="p">(</span><span class="n">source_spacings</span><span class="p">):</span>
+<span class="normal">412</span>
+<span class="normal">413</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">source_level_sizes</span><span class="p">(</span><span class="n">source_spacings</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""{source pixel size: the pixel size of the level it is first fused into}: a size under sqrt(2) above the finest</span>
 <span class="sd">    of its group joins that group's level, upsampled by less than that, rather than a few odd sources (overview</span>
 <span class="sd">    sections imaged coarser) adding a level of their own."""</span>
@@ -28986,9 +29013,9 @@ sections imaged coarser) adding a level of their own.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">355</span>
-<span class="normal">356</span>
-<span class="normal">357</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">storage_ngff_version</span><span class="p">(</span><span class="n">ngff_version</span><span class="p">):</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">356</span>
+<span class="normal">357</span>
+<span class="normal">358</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">storage_ngff_version</span><span class="p">(</span><span class="n">ngff_version</span><span class="p">):</span>
     <span class="c1"># 0.6 changed the metadata, not the arrays: they are stored as 0.5's, which multiview_stitcher can create</span>
     <span class="k">return</span> <span class="s1">'0.5'</span> <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">ngff_version</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'0.6'</span><span class="p">)</span> <span class="k">else</span> <span class="n">ngff_version</span>
 </code></pre></div></td></tr></table></div>
@@ -29008,14 +29035,13 @@ sections imaged coarser) adding a level of their own.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Whether every view - (stack properties, affine matrix) - only translates, at the output's spacing in each dim
+        <p>Per view - (stack properties, affine matrix) - whether it only translates, at the output's spacing in each dim
 it has more than one plane in: multiview_stitcher then fuses it at interpolation order 0 by slicing.</p>
 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">50</span>
-<span class="normal">51</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">51</span>
 <span class="normal">52</span>
 <span class="normal">53</span>
 <span class="normal">54</span>
@@ -29024,17 +29050,18 @@ it has more than one plane in: multiview_stitcher then fuses it at interpolation
 <span class="normal">57</span>
 <span class="normal">58</span>
 <span class="normal">59</span>
-<span class="normal">60</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">translation_only</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Whether every view - (stack properties, affine matrix) - only translates, at the output's spacing in each dim</span>
+<span class="normal">60</span>
+<span class="normal">61</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">translation_only</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Per view - (stack properties, affine matrix) - whether it only translates, at the output's spacing in each dim</span>
 <span class="sd">    it has more than one plane in: multiview_stitcher then fuses it at interpolation order 0 by slicing."""</span>
+    <span class="n">translated</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">stack</span><span class="p">,</span> <span class="n">matrix</span> <span class="ow">in</span> <span class="n">views</span><span class="p">:</span>
         <span class="n">sdims</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">stack</span><span class="p">[</span><span class="s1">'shape'</span><span class="p">])</span>
         <span class="n">ndim</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sdims</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">matrix</span><span class="p">[:</span><span class="n">ndim</span><span class="p">,</span> <span class="p">:</span><span class="n">ndim</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">ndim</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="n">tol</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">stack</span><span class="p">[</span><span class="s1">'spacing'</span><span class="p">][</span><span class="n">dim</span><span class="p">],</span> <span class="n">output_stack_properties</span><span class="p">[</span><span class="s1">'spacing'</span><span class="p">][</span><span class="n">dim</span><span class="p">],</span> <span class="n">rtol</span><span class="o">=</span><span class="n">tol</span><span class="p">)</span>
-                <span class="k">for</span> <span class="n">dim</span> <span class="ow">in</span> <span class="n">sdims</span> <span class="k">if</span> <span class="n">stack</span><span class="p">[</span><span class="s1">'shape'</span><span class="p">][</span><span class="n">dim</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">):</span>
-            <span class="k">return</span> <span class="kc">False</span>
-    <span class="k">return</span> <span class="kc">True</span>
+        <span class="n">translated</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">matrix</span><span class="p">[:</span><span class="n">ndim</span><span class="p">,</span> <span class="p">:</span><span class="n">ndim</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">ndim</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="n">tol</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">stack</span><span class="p">[</span><span class="s1">'spacing'</span><span class="p">][</span><span class="n">dim</span><span class="p">],</span> <span class="n">output_stack_properties</span><span class="p">[</span><span class="s1">'spacing'</span><span class="p">][</span><span class="n">dim</span><span class="p">],</span> <span class="n">rtol</span><span class="o">=</span><span class="n">tol</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">dim</span> <span class="ow">in</span> <span class="n">sdims</span> <span class="k">if</span> <span class="n">stack</span><span class="p">[</span><span class="s1">'shape'</span><span class="p">][</span><span class="n">dim</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">translated</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -29058,8 +29085,7 @@ output, padded for interpolation as multiview_stitcher does, except in grid-alig
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">63</span>
-<span class="normal">64</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">64</span>
 <span class="normal">65</span>
 <span class="normal">66</span>
 <span class="normal">67</span>
@@ -29074,7 +29100,8 @@ output, padded for interpolation as multiview_stitcher does, except in grid-alig
 <span class="normal">76</span>
 <span class="normal">77</span>
 <span class="normal">78</span>
-<span class="normal">79</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">view_bounds</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">interpolation_order</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+<span class="normal">79</span>
+<span class="normal">80</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">view_bounds</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">output_stack_properties</span><span class="p">,</span> <span class="n">interpolation_order</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Per view (stack properties, affine matrix) and spatial dim, the (low, high) physical bounds it reaches in the</span>
 <span class="sd">    output, padded for interpolation as multiview_stitcher does, except in grid-aligned or single-plane dims."""</span>
     <span class="n">stacks</span> <span class="o">=</span> <span class="p">[</span><span class="n">stack</span> <span class="k">for</span> <span class="n">stack</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">views</span><span class="p">]</span>
@@ -29113,8 +29140,7 @@ output, padded for interpolation as multiview_stitcher does, except in grid-alig
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">368</span>
-<span class="normal">369</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">369</span>
 <span class="normal">370</span>
 <span class="normal">371</span>
 <span class="normal">372</span>
@@ -29125,7 +29151,8 @@ output, padded for interpolation as multiview_stitcher does, except in grid-alig
 <span class="normal">377</span>
 <span class="normal">378</span>
 <span class="normal">379</span>
-<span class="normal">380</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">write_multiscales_metadata</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">axes</span><span class="p">,</span> <span class="n">datasets</span><span class="p">,</span> <span class="n">ngff_version</span><span class="p">):</span>
+<span class="normal">380</span>
+<span class="normal">381</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">write_multiscales_metadata</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">axes</span><span class="p">,</span> <span class="n">datasets</span><span class="p">,</span> <span class="n">ngff_version</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""multiview_stitcher's write_multiscales_metadata, plus OME-Zarr 0.6 (which it lacks) converted by ngff-zarr."""</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="n">ngff_version</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'0.6'</span><span class="p">):</span>
         <span class="n">ngff_utils</span><span class="o">.</span><span class="n">write_multiscales_metadata</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="n">axes</span><span class="p">,</span> <span class="n">datasets</span><span class="o">=</span><span class="n">datasets</span><span class="p">,</span> <span class="n">ngff_version</span><span class="o">=</span><span class="n">ngff_version</span><span class="p">)</span>
@@ -29160,13 +29187,13 @@ output, padded for interpolation as multiview_stitcher does, except in grid-alig
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/muvis_align/fusion_blocks.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">474</span>
-<span class="normal">475</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">475</span>
 <span class="normal">476</span>
 <span class="normal">477</span>
 <span class="normal">478</span>
 <span class="normal">479</span>
-<span class="normal">480</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">written_voxels</span><span class="p">(</span><span class="n">groups</span><span class="p">,</span> <span class="n">output_properties</span><span class="p">,</span> <span class="n">chunk</span><span class="p">):</span>
+<span class="normal">480</span>
+<span class="normal">481</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">written_voxels</span><span class="p">(</span><span class="n">groups</span><span class="p">,</span> <span class="n">output_properties</span><span class="p">,</span> <span class="n">chunk</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Spatial voxels in the blocks some source reaches, edge blocks clipped to the output."""</span>
     <span class="n">sdims</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">output_properties</span><span class="p">[</span><span class="s1">'shape'</span><span class="p">])</span>
     <span class="n">blocks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">block</span> <span class="k">for</span> <span class="n">group_blocks</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">group_blocks</span><span class="p">])</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">sdims</span><span class="p">))</span>

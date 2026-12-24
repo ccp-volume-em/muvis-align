@@ -1283,7 +1283,9 @@ orthogonally. It max-projects z to register the pairs in 2D.</p>
   same fusion, but the export places each source on the nearest output pixel instead of interpolating it: fusion is
   about twice as fast, and a source can land up to half a pixel from its registered position. Only output levels
   where every source is just shifted at the level's own pixel size are fused this way (the full resolution, for
-  translation-only tiles); levels that downscale or rotate a source, and previews, still interpolate</li>
+  translation-only tiles); levels that downscale or rotate a source, and previews, still
+  interpolate. One rotated source is enough for that; a warning says so if it concerns the full resolution. If the
+  sources are not really rotated, register with <code>transform_type: translation</code></li>
 <li><code>compose</code> - No fusion: each source keeps its own pyramid, written as one OME-Zarr 0.6 scene with a
   <code>registered</code> and a <code>source_metadata</code> coordinate system (<code>registered</code> is the default view). Always OME-Zarr 0.6, whatever <code>ome_version</code> is set</li>
 </ul>
